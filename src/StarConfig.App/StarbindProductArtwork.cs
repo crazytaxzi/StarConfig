@@ -23,7 +23,7 @@ public static class StarbindProductArtwork
         var image = new BitmapImage();
         image.BeginInit();
         image.CacheOption = BitmapCacheOption.OnLoad;
-        image.UriSource = new Uri($"pack://application:,,,/Assets/Devices/{fileName}", UriKind.Absolute);
+        image.UriSource = new Uri($"pack://application:,,,/Starbind;component/Assets/Devices/{fileName}", UriKind.Absolute);
         image.EndInit();
         image.Freeze();
         return image;
