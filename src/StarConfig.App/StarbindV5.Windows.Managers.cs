@@ -44,7 +44,7 @@ public sealed partial class StarbindV5Window
 
     private void OpenHelpWindow(object sender, RoutedEventArgs e)
     {
-        new StarbindHelpWindow { Owner = this }.ShowDialog();
+        new StarbindHelpWindow(false) { Owner = this }.ShowDialog();
     }
 
     private void OpenDeviceManager(object sender, RoutedEventArgs e)
@@ -458,8 +458,11 @@ public sealed class DeviceManagerWindow : Window
 
 public sealed class StarbindHelpWindow : Window
 {
-    public StarbindHelpWindow()
+    private readonly bool _firstRun;
+
+    public StarbindHelpWindow(bool firstRun = false)
     {
+        _firstRun = firstRun;
         Title = "Starbind Help";
         Width = 760;
         Height = 640;
@@ -473,7 +476,8 @@ public sealed class StarbindHelpWindow : Window
     private UIElement Build()
     {
         var stack = new StackPanel { Margin = new Thickness(16) };
-        stack.Children.Add(new TextBlock { Text = "STARBIND QUICK GUIDE", Foreground = StarbindV5Window.Cyan, FontWeight = FontWeights.Bold, FontSize = 16 });
+        stack.Children.Add(new TextBlock { Text = _firstRun ? "WELCOME TO STARBIND" : "STARBIND QUICK GUIDE", Foreground = StarbindV5Window.Cyan, FontWeight = FontWeights.Bold, FontSize = 16 });
+        if (_firstRun) stack.Children.Add(new TextBlock { Text = "Five small steps take you from an exported profile to a safely saved control map. Starbind will never apply related suggestions unless you approve them.", Foreground = StarbindV5Window.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) });
         stack.Children.Add(Section("1. Select a physical device", "Device cards use the product names stored in your Star Citizen profile. Choose a card, a named control in the tree, a labeled hotspot, or Listen for Input."));
         stack.Children.Add(Section("2. Choose the control's intent", "Pick a primary action. Starbind suggests actions with the same intent and the same behavior type in other game states. Axis, Toggle, Cycle, Hold and Direct actions remain separate."));
         stack.Children.Add(Section("3. Review game states", "Use Edit State Bindings to keep all suggested assignments or choose exactly which states should retain the control."));
@@ -481,7 +485,7 @@ public sealed class StarbindHelpWindow : Window
         stack.Children.Add(Section("5. Save safely", "Validate, back up, then save. Every write creates a timestamped backup and validates the new XML before it replaces the original."));
         stack.Children.Add(Section("Axis tuning", "Deadzone and response curve are written to the profile's deviceoptions entry. Live Input Test shows hardware input before you commit changes."));
         stack.Children.Add(new TextBlock { Text = "Starbind edits exported layout_*_exported.xml profiles. Keep the game's own export as your source profile and retain the Starbind Backups folder.", Foreground = StarbindV5Window.Amber, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 18, 0, 0) });
-        var close = StarbindV5Window.DialogButton("CLOSE", StarbindV5Window.Panel2);
+        var close = StarbindV5Window.DialogButton(_firstRun ? "START MAPPING" : "CLOSE", _firstRun ? StarbindV5Window.BlueDim : StarbindV5Window.Panel2);
         close.HorizontalAlignment = HorizontalAlignment.Right;
         close.Margin = new Thickness(0, 18, 0, 0);
         close.Click += (_, _) => Close();

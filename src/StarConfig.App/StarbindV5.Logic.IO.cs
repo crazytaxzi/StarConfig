@@ -258,14 +258,14 @@ public sealed partial class StarbindV5Window
             LoadProfile(path);
             _savedText.Text = $"Profile saved {_lastSaved:t}";
             _savedText.Foreground = Muted;
-            SetStatus($"Saved safely. Backup: {Path.GetFileName(backup)}");
+            SetStatus($"✓ Profile saved and verified. Backup: {Path.GetFileName(backup)}", Green);
             if (launchAfter) LaunchRsi();
             return true;
         }
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Save failed", MessageBoxButton.OK, MessageBoxImage.Error);
-            SetStatus("Save failed. The original profile was not replaced.");
+            SetStatus("Save failed. The original profile was not replaced.", Red);
             return false;
         }
     }
@@ -389,5 +389,11 @@ public sealed partial class StarbindV5Window
         _ => 0.5
     };
 
-    private void SetStatus(string text) => _status.Text = text;
+    private void SetStatus(string text, Brush? color = null)
+    {
+        _status.Text = text;
+        _statusDot.Fill = color ?? (text.Contains("failed", StringComparison.OrdinalIgnoreCase) ? Red
+            : text.Contains("unsaved", StringComparison.OrdinalIgnoreCase) ? Amber
+            : Green);
+    }
 }

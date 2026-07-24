@@ -84,6 +84,14 @@ try
     Require(profile.Actions.Single(x => x.ActionName == "v_operator_mode_cycle").Intent != profile.Actions.Single(x => x.ActionName == "v_master_mode_cycle").Intent, "Operator Mode and Master Mode were merged.");
     Require(profile.Actions.Single(x => x.ActionName == "v_operator_mode_cycle").DisplayName == "Cycle Operator Mode", "Operator Mode display name is not explicit.");
     Require(profile.Actions.Single(x => x.ActionName == "v_master_mode_cycle").DisplayName == "Cycle Master Mode", "Master Mode display name is not explicit.");
+    var landingGear = profile.Actions.FirstOrDefault(x => x.DisplayName.Contains("Landing Gear", StringComparison.OrdinalIgnoreCase));
+    if (landingGear is not null)
+    {
+        Require(StarbindActionSearch.Matches(landingGear, "gear"), "Friendly action search did not match landing gear.");
+        Require(StarbindActionSearch.Matches(landingGear, "lg"), "Landing gear alias search failed.");
+        Require(!StarbindActionSearch.Matches(landingGear, "quantum"), "Unrelated action alias produced a false match.");
+    }
+    Require(StarbindActionSearch.Matches(profile.Actions.Single(x => x.ActionName == "v_master_mode_cycle"), "master cycle"), "Multi-token action search failed.");
 
     var suggestionPlan = new ControlBindingPlan { Input = "js2_y", FriendlyName = "Y Axis" };
     var flightSuggestion = profile.Actions.Single(x => x.ActionName == "v_strafe_longitudinal");
@@ -134,6 +142,11 @@ try
     Require(namedControls.Any(x => x.Input == "js1_button3" && x.DisplayName == "Weapon 1"), "Named Weapon 1 control was not created.");
     Require(rightTemplate.Controls.Any(x => x.Group == "Encoders"), "Encoder options are missing from the VKB template.");
     Require(rightTemplate.Controls.Any(x => x.Group == "System Controls"), "System Controls are missing from the VKB template.");
+    foreach (var artworkId in new[] { "vkb-gladiator", "vkb-stecs", "logitech-rudder", "t16000", "virpil-stick" })
+    {
+        var artwork = StarbindProductArtwork.Load(artworkId);
+        Require(artwork is not null && artwork.PixelWidth > 0 && artwork.PixelHeight > 0, $"Product artwork '{artworkId}' was not embedded or could not be decoded.");
+    }
 
     var atc = profile.Actions.Single(x => x.ActionName == "v_atc_loading_area_request");
     service.SaveAssignments(profile,

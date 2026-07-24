@@ -12,11 +12,18 @@ public sealed partial class StarbindV5Window
         _actionTree.Items.Clear();
         if (_profile is null) return;
         var term = _actionSearch.Text.Trim();
-        var actions = CanonicalActions()
-            .Where(action => string.IsNullOrWhiteSpace(term)
-                || new[] { action.DisplayName, action.ActionName, action.ActionMap, action.Context, action.Category, action.Intent, action.Behavior, action.Description }
-                    .Any(value => value.Contains(term, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
+        var actions = CanonicalActions().Where(action => StarbindActionSearch.Matches(action, term)).ToList();
+
+        if (actions.Count == 0)
+        {
+            _actionTree.Items.Add(new TreeViewItem
+            {
+                Header = $"No actions match “{term}”. Try a shorter name, game state, or common term such as gear or quantum.",
+                Foreground = Muted,
+                IsEnabled = false
+            });
+            return;
+        }
 
         foreach (var context in ContextOrder.Where(context => actions.Any(action => action.Context.Equals(context, StringComparison.OrdinalIgnoreCase))))
         {
@@ -263,7 +270,7 @@ public sealed partial class StarbindV5Window
         BuildWarnings();
         BuildStateOverview();
         RefreshMappingAssistant();
-        SetStatus($"Assigned {action.DisplayName} in {action.Context}. Related actions are suggestions only until you approve them.");
+        SetStatus($"✓ {_selectedControl.DisplayName} → {action.DisplayName} ({action.Context}). Related actions remain suggestions until approved.", Green);
     }
 
     private void RefreshMappingAssistant()
@@ -452,6 +459,7 @@ public sealed partial class StarbindV5Window
     {
         _savedText.Text = "Unsaved changes";
         _savedText.Foreground = Amber;
+        _statusDot.Fill = Amber;
     }
 
     private static void UpdateStateStatus(PlannedStateBinding state)
