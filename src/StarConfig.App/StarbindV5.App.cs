@@ -89,6 +89,7 @@ public sealed partial class StarbindV5Window : Window
     private readonly TextBlock _selectedControlInput = new();
     private readonly TextBlock _selectedControlType = new();
     private readonly TextBlock _selectedControlAssignmentCount = new();
+    private readonly StackPanel _axisSettingsPanel = new();
     private readonly Canvas _responseGraph = new();
     private readonly ComboBox _deadzonePicker = new();
     private readonly ComboBox _curvePicker = new();
@@ -124,11 +125,11 @@ public sealed partial class StarbindV5Window : Window
     public StarbindV5Window()
     {
         _settings = _settingsStore.Load();
-        Title = "Starbind 0.7 - Star Citizen Control Mapper";
-        Width = 1920;
-        Height = 1080;
-        MinWidth = 1500;
-        MinHeight = 900;
+        Title = "Starbind - Star Citizen Control Mapper";
+        Width = 1600;
+        Height = 940;
+        MinWidth = 1280;
+        MinHeight = 760;
         Background = Bg;
         Foreground = Text;
         FontFamily = new FontFamily("Segoe UI");
@@ -144,9 +145,7 @@ public sealed partial class StarbindV5Window : Window
         _inputTimer.Tick += InputTimerTick;
         Loaded += (_, _) => InitializeApplication();
         Loaded += (_, _) => ApplyReferencePolish();
-        SizeChanged += (_, _) => ApplyReferenceSizing();
-        _deviceCanvasHost.LayoutUpdated += (_, _) => WidenJoystickArtwork();
-        Closing += (_, _) => _settingsStore.Save(_settings);
+        Closing += WindowClosing;
     }
 
     internal static SolidColorBrush Paint(string hex) => new((Color)ColorConverter.ConvertFromString(hex));

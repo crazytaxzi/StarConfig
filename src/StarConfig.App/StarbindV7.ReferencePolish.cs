@@ -11,43 +11,10 @@ public sealed partial class StarbindV5Window
         Dispatcher.BeginInvoke(() =>
         {
             InstallV8Corrections();
-            InstallDeviceNavigationFix();
-            ApplyReferenceSizing();
             ApplyToolRowSpacing();
             SelectMostAssignedControl();
-            BuildCorrectedKeyboardControlTree();
-            RefreshCorrectedDeviceArtwork();
-            RefreshCorrectedDeviceThumbnails();
             BringSelectedDeviceCardIntoView();
         }, DispatcherPriority.Loaded);
-    }
-
-    private void ApplyReferenceSizing()
-    {
-        if (Content is not Grid outer || outer.ColumnDefinitions.Count < 2) return;
-        outer.ColumnDefinitions[0].Width = new GridLength(0);
-        foreach (var element in outer.Children.OfType<UIElement>().Where(element => Grid.GetColumn(element) == 0))
-            element.Visibility = Visibility.Collapsed;
-
-        var application = outer.Children.OfType<Grid>().FirstOrDefault(element => Grid.GetColumn(element) == 1);
-        if (application is null) return;
-
-        var main = application.Children.OfType<Grid>().FirstOrDefault(element => Grid.GetRow(element) == 2);
-        if (main is not null && main.ColumnDefinitions.Count >= 4)
-        {
-            main.ColumnDefinitions[0].Width = new GridLength(230);
-            main.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
-            main.ColumnDefinitions[2].Width = new GridLength(230);
-            main.ColumnDefinitions[3].Width = new GridLength(380);
-        }
-
-        var bottom = application.Children.OfType<Grid>().FirstOrDefault(element => Grid.GetRow(element) == 3);
-        if (bottom is not null && bottom.ColumnDefinitions.Count >= 3)
-        {
-            bottom.ColumnDefinitions[0].Width = new GridLength(300);
-            bottom.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
-            bottom.ColumnDefinitions[2].Width = new GridLength(540);
-        }
     }
 
     private void ApplyToolRowSpacing()
@@ -85,11 +52,5 @@ public sealed partial class StarbindV5Window
             .FirstOrDefault();
         if (best is null || best.Control.Input.Equals(_selectedControl?.Input, StringComparison.OrdinalIgnoreCase)) return;
         SelectControl(best.Control);
-    }
-
-    private void WidenJoystickArtwork()
-    {
-        BuildCorrectedKeyboardControlTree();
-        RefreshCorrectedDeviceArtwork();
     }
 }

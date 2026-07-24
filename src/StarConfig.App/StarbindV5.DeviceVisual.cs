@@ -23,10 +23,18 @@ public sealed partial class StarbindV5Window
             return;
         }
 
-        if (_selectedTemplate.Family is HardwareFamily.Keyboard or HardwareFamily.Mouse or HardwareFamily.Gamepad)
+        if (_selectedTemplate.Family == HardwareFamily.Keyboard)
+        {
+            var keyboard = BuildInteractiveKeyboardSurface();
+            keyboard.LayoutTransform = new ScaleTransform(_zoom, _zoom);
+            _deviceCanvasHost.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Margin = new Thickness(8), Child = keyboard });
+            return;
+        }
+
+        if (_selectedTemplate.Family == HardwareFamily.Mouse)
         {
             var host = new Grid { LayoutTransform = new ScaleTransform(_zoom, _zoom) };
-            host.Children.Add(DeviceArtworkFactory.BuildLarge(_selectedTemplate.Family, 820, 455, Panel2, Border2, Cyan, Muted));
+            host.Children.Add(StarbindDeviceArtworkV8.Build(_selectedTemplate, _selectedDevice, 820, 455, Panel2, Border2, Cyan, Muted));
             AddSimpleControlOverlay(host);
             _deviceCanvasHost.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Margin = new Thickness(8), Child = host });
             return;
@@ -35,7 +43,7 @@ public sealed partial class StarbindV5Window
         var canvas = new Canvas { Width = 940, Height = 520, LayoutTransform = new ScaleTransform(_zoom, _zoom) };
         _deviceCanvasHost.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Margin = new Thickness(5), Child = canvas });
 
-        var artwork = BuildHardwareArtwork(_selectedTemplate, 420, 475);
+        var artwork = StarbindDeviceArtworkV8.Build(_selectedTemplate, _selectedDevice, 420, 475, Panel2, Border2, Cyan, Muted);
         Canvas.SetLeft(artwork, 260);
         Canvas.SetTop(artwork, 10);
         canvas.Children.Add(artwork);
@@ -61,7 +69,7 @@ public sealed partial class StarbindV5Window
         {
             var note = new TextBlock
             {
-                Text = "No named hotspots are defined for this hardware yet. Use the control tree or Test Device to select a physical input.",
+                Text = "No named hotspots are defined for this hardware yet. Use the control tree or Live Input Test to select a physical input.",
                 Foreground = Muted,
                 TextWrapping = TextWrapping.Wrap,
                 Width = 470,
@@ -71,6 +79,8 @@ public sealed partial class StarbindV5Window
             Canvas.SetTop(note, 470);
             canvas.Children.Add(note);
         }
+
+        Dispatcher.BeginInvoke(RefreshUnplacedControlTray, System.Windows.Threading.DispatcherPriority.Background);
     }
 
     private UIElement BuildHardwareArtwork(HardwareTemplate template, double width, double height)
@@ -156,6 +166,9 @@ public sealed partial class StarbindV5Window
                 Cursor = System.Windows.Input.Cursors.Hand
             };
             button.Click += (_, _) => SelectControl(control);
+            button.AllowDrop = true;
+            button.PreviewDragOver += MappingTargetDragOver;
+            button.Drop += MappingTargetDrop;
             panel.Children.Add(button);
         }
         host.Children.Add(panel);

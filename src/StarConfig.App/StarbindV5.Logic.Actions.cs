@@ -12,7 +12,7 @@ public sealed partial class StarbindV5Window
         _actionTree.Items.Clear();
         if (_profile is null) return;
         var term = _actionSearch.Text.Trim();
-        var actions = UniqueActions(_profile.Actions)
+        var actions = CanonicalActions()
             .Where(action => string.IsNullOrWhiteSpace(term)
                 || new[] { action.DisplayName, action.ActionName, action.ActionMap, action.Context, action.Category, action.Intent, action.Behavior, action.Description }
                     .Any(value => value.Contains(term, StringComparison.OrdinalIgnoreCase)))
@@ -57,6 +57,18 @@ public sealed partial class StarbindV5Window
         _suppressUi = true;
         _primaryActionPicker.SelectedItem = FindActionChoice(_primaryActionPicker, action);
         _suppressUi = false;
+    }
+
+    private void BrowserActionDoubleClicked(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (_selectedControl is null)
+        {
+            SetStatus("Choose a physical control before assigning an action.");
+            return;
+        }
+        if (_actionTree.SelectedItem is not TreeViewItem { Tag: StarbindAction action }) return;
+        AssignPrimaryAction(action);
+        e.Handled = true;
     }
 
     private void SelectAction(StarbindAction action)
@@ -122,13 +134,15 @@ public sealed partial class StarbindV5Window
             check.Unchecked += StateCheckChanged;
             _stateChecks[context] = check;
             row.Children.Add(check);
-            var choices = state.Choices.Select(action => new ActionChoice(action, $"{action.DisplayName} [{action.Behavior}]")).ToList();
+            var choices = state.Choices
+                .Select(action => new ActionChoice(action, $"{action.DisplayName} [{CorrectedBehavior(action)}]"))
+                .ToList();
             var picker = new ComboBox
             {
                 ItemsSource = choices,
                 SelectedItem = state.Action is null ? null : choices.FirstOrDefault(choice => SameAction(choice.Action, state.Action)),
                 Tag = state,
-                ToolTip = "Choose the action for this game state"
+                ToolTip = $"Choose the action for {context}. Use Quick Assign or drag-and-drop to map an action from any game state."
             };
             StyleCombo(picker);
             picker.SelectionChanged += StatePickerChanged;
@@ -142,11 +156,7 @@ public sealed partial class StarbindV5Window
             _stateRows.Children.Add(row);
         }
 
-        var allActions = UniqueActions(_profile.Actions)
-            .OrderBy(action => ContextIndex(action.Context))
-            .ThenBy(action => action.Category)
-            .ThenBy(action => action.DisplayName)
-            .Select(action => new ActionChoice(action, $"{action.DisplayName} ({action.Context}) [{action.Behavior}]")).ToList();
+        var allActions = BuildCorrectedActionChoices(true);
         _suppressUi = true;
         _primaryActionPicker.ItemsSource = allActions;
         _primaryActionPicker.SelectedItem = _selectedAction is null ? null : allActions.FirstOrDefault(choice => SameAction(choice.Action, _selectedAction));
@@ -184,12 +194,14 @@ public sealed partial class StarbindV5Window
     {
         if (_suppressUi || sender is not CheckBox { Tag: PlannedStateBinding state } check) return;
         state.Enabled = check.IsChecked == true;
-        if (state.Enabled && state.Action is null && state.Choices.Count > 0)
+        if (state.Enabled && state.Action is null)
         {
-            state.Action = state.Choices.FirstOrDefault();
             _suppressUi = true;
-            if (_statePickers.TryGetValue(state.Context, out var picker)) picker.SelectedIndex = 0;
+            check.IsChecked = false;
             _suppressUi = false;
+            state.Enabled = false;
+            SetStatus($"Choose an action for {state.Context} before enabling that state. Starbind will never pick an arbitrary action for you.");
+            return;
         }
         UpdateStateStatus(state);
         MarkCurrentPlanDirty();
@@ -217,7 +229,12 @@ public sealed partial class StarbindV5Window
     private void PrimaryActionChanged()
     {
         if (_suppressUi || _primaryActionPicker.SelectedItem is not ActionChoice choice || _selectedControl is null) return;
-        var action = choice.Action;
+        AssignPrimaryAction(choice.Action);
+    }
+
+    private void AssignPrimaryAction(StarbindAction action)
+    {
+        if (_selectedControl is null) return;
         SelectAction(action);
         if (_visibleStates.TryGetValue(action.Context, out var primary))
         {
@@ -230,27 +247,23 @@ public sealed partial class StarbindV5Window
             _suppressUi = false;
         }
 
-        if (!string.IsNullOrWhiteSpace(action.Intent))
+        var plan = GetOrCreatePlan(_selectedControl);
+        StarbindSuggestions.ApplyRelatedActions(plan, action, approve: false, includeExisting: false);
+        _suppressUi = true;
+        try
         {
-            foreach (var state in _visibleStates.Values.Where(state => !state.Context.Equals(action.Context, StringComparison.OrdinalIgnoreCase) && state.Existing.Count == 0))
+            foreach (var state in _visibleStates.Values.Where(state => state.Status == "SUGGESTED" && state.Action is not null))
             {
-                var peer = state.Choices.FirstOrDefault(candidate => candidate.Intent.Equals(action.Intent, StringComparison.OrdinalIgnoreCase)
-                    && candidate.Behavior.Equals(action.Behavior, StringComparison.OrdinalIgnoreCase));
-                if (peer is null) continue;
-                state.Action = peer;
-                state.Enabled = true;
-                state.Status = "SUGGESTED";
-                _suppressUi = true;
-                if (_statePickers.TryGetValue(state.Context, out var picker)) picker.SelectedItem = FindActionChoice(picker, peer);
-                if (_stateChecks.TryGetValue(state.Context, out var check)) check.IsChecked = true;
-                _suppressUi = false;
+                if (_statePickers.TryGetValue(state.Context, out var picker)) picker.SelectedItem = FindActionChoice(picker, state.Action!);
+                if (_stateChecks.TryGetValue(state.Context, out var check)) check.IsChecked = false;
             }
         }
+        finally { _suppressUi = false; }
         MarkCurrentPlanDirty();
         BuildWarnings();
         BuildStateOverview();
         RefreshMappingAssistant();
-        SetStatus($"Suggested compatible {action.Behavior.ToLowerInvariant()} actions for '{action.Intent}'. Keep all or choose the states that should use this physical control.");
+        SetStatus($"Assigned {action.DisplayName} in {action.Context}. Related actions are suggestions only until you approve them.");
     }
 
     private void RefreshMappingAssistant()
@@ -261,16 +274,19 @@ public sealed partial class StarbindV5Window
             _mappingAssistantHost.Visibility = Visibility.Collapsed;
             return;
         }
-        var states = _visibleStates.Values.Where(state => state.Action is not null && state.Enabled).OrderBy(state => ContextIndex(state.Context)).ToList();
-        if (states.Count < 2)
+        var suggestions = _visibleStates.Values
+            .Where(state => state.Action is not null && state.Status == "SUGGESTED")
+            .OrderBy(state => ContextIndex(state.Context))
+            .ToList();
+        if (suggestions.Count == 0)
         {
             _mappingAssistantHost.Visibility = Visibility.Collapsed;
             _mappingAssistantChooser.Visibility = Visibility.Collapsed;
             return;
         }
         _mappingAssistantHost.Visibility = Visibility.Visible;
-        _mappingAssistantBody.Text = $"{_selectedControl.DisplayName} ({_selectedControl.Input}) can perform related actions in multiple game states. Starbind will not silently merge or remove them.";
-        foreach (var state in states.Take(7))
+        _mappingAssistantBody.Text = $"{_selectedControl.DisplayName} can perform the same kind of job in other game states. These are not mapped unless you approve them.";
+        foreach (var state in suggestions.Take(7))
         {
             _mappingAssistantStates.Children.Add(new TextBlock
             {
@@ -304,7 +320,7 @@ public sealed partial class StarbindV5Window
         BuildWarnings();
         BuildStateOverview();
         RefreshMappingAssistant();
-        SetStatus("All displayed state assignments will keep this physical control. Nothing is written until Save.");
+        SetStatus("The suggested state assignments were added. Nothing is written until Save.");
     }
 
     private void MappingAssistantChoose(object sender, RoutedEventArgs e)
@@ -395,7 +411,7 @@ public sealed partial class StarbindV5Window
         }
         _warnings.ItemsSource = warnings;
         _warnings.ItemTemplate = WarningTemplate();
-        _resolveAllButton.IsEnabled = FindConflictGroups().Count > 0;
+        _resolveAllButton.Visibility = FindConflictGroups().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private string FriendlyInputName(string input)

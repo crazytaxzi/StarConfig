@@ -52,19 +52,7 @@ public sealed partial class StarbindV5Window
             e.Handled = true;
             return;
         }
-        var name = key switch
-        {
-            Key.Space => "space",
-            Key.LeftCtrl => "lctrl",
-            Key.RightCtrl => "rctrl",
-            Key.LeftShift => "lshift",
-            Key.RightShift => "rshift",
-            Key.LeftAlt => "lalt",
-            Key.RightAlt => "ralt",
-            Key.Return => "enter",
-            Key.Back => "backspace",
-            _ => key.ToString().ToLowerInvariant()
-        };
+        var name = StarbindKeyboardInput.Name(key);
         StopListening();
         SelectCapturedControl($"kb1_{name}", $"Keyboard {key}");
         e.Handled = true;
@@ -187,17 +175,9 @@ public sealed partial class StarbindV5Window
 
     private void SuggestCompatibleStates(StarbindAction action, bool includeExisting)
     {
-        foreach (var state in _visibleStates.Values)
-        {
-            if (state.Context.Equals(action.Context, StringComparison.OrdinalIgnoreCase)) continue;
-            if (!includeExisting && state.Existing.Count > 0) continue;
-            var peer = state.Choices.FirstOrDefault(candidate => candidate.Intent.Equals(action.Intent, StringComparison.OrdinalIgnoreCase)
-                && candidate.Behavior.Equals(action.Behavior, StringComparison.OrdinalIgnoreCase));
-            if (peer is null) continue;
-            state.Action = peer;
-            state.Enabled = true;
-            state.Status = "SUGGESTED";
-        }
+        if (_selectedControl is null) return;
+        var plan = GetOrCreatePlan(_selectedControl);
+        StarbindSuggestions.ApplyRelatedActions(plan, action, approve: true, includeExisting);
         MarkCurrentPlanDirty();
         BuildStateRows();
         BuildWarnings();
@@ -220,6 +200,26 @@ public sealed partial class StarbindV5Window
         menu.PlacementTarget = _saveMenuButton;
         menu.Placement = PlacementMode.Top;
         menu.IsOpen = true;
+    }
+
+    private bool ConfirmDiscardPendingChanges(string action)
+    {
+        if (!HasPendingChanges()) return true;
+        return MessageBox.Show(
+            $"You have unsaved binding or axis changes.\n\nContinue and discard them to {action}?",
+            "Unsaved Starbind changes",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning) == MessageBoxResult.Yes;
+    }
+
+    private void WindowClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (!ConfirmDiscardPendingChanges("close Starbind"))
+        {
+            e.Cancel = true;
+            return;
+        }
+        _settingsStore.Save(_settings);
     }
 
     private void SaveAndLaunch(object sender, RoutedEventArgs e)

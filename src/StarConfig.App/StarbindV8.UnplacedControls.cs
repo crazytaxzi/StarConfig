@@ -12,7 +12,7 @@ public sealed partial class StarbindV5Window
     private void RefreshUnplacedControlTray()
     {
         if (_v8ControlTrayRefreshing || _selectedDevice is null || _selectedTemplate is null) return;
-        if (_selectedTemplate.Family is HardwareFamily.Keyboard or HardwareFamily.Mouse or HardwareFamily.Gamepad) return;
+        if (_selectedTemplate.Family is HardwareFamily.Keyboard or HardwareFamily.Mouse) return;
 
         var viewbox = VisualDescendants<Viewbox>(_deviceCanvasHost).FirstOrDefault();
         if (viewbox?.Child is not Canvas canvas) return;

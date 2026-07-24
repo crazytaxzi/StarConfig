@@ -21,6 +21,9 @@ public sealed partial class StarbindV5Window
         var window = new ProfileManagerWindow(profiles, _profile?.FilePath) { Owner = this };
         if (window.ShowDialog() != true || string.IsNullOrWhiteSpace(window.SelectedProfile)) return;
         var selected = window.SelectedProfile;
+        if (_profile is not null
+            && !selected.Equals(_profile.FilePath, StringComparison.OrdinalIgnoreCase)
+            && !ConfirmDiscardPendingChanges("switch profiles")) return;
         var folder = Path.GetDirectoryName(selected)!;
         if (!_settings.ProfileFolders.Contains(folder, StringComparer.OrdinalIgnoreCase)) _settings.ProfileFolders.Add(folder);
         _settings.LastProfile = selected;
@@ -147,7 +150,6 @@ public sealed class ProfileManagerWindow : Window
         _list.Background = StarbindV5Window.Field;
         _list.Foreground = StarbindV5Window.Text;
         _list.BorderBrush = StarbindV5Window.Border;
-        _list.DisplayMemberPath = nameof(ProfileListItem.Name);
         _list.SelectionMode = SelectionMode.Single;
         _list.MouseDoubleClick += (_, _) => SelectAndClose();
         _list.SelectedItem = _profiles.FirstOrDefault(item => item.FilePath.Equals(activeProfile, StringComparison.OrdinalIgnoreCase)) ?? _profiles.FirstOrDefault();
@@ -161,7 +163,7 @@ public sealed class ProfileManagerWindow : Window
         _list.SelectionChanged += (_, _) => details.Text = _list.SelectedItem is ProfileListItem item ? $"{item.Channel}  •  {item.Modified:g}\n{item.FilePath}" : string.Empty;
         if (_list.SelectedItem is ProfileListItem initial) details.Text = $"{initial.Channel}  •  {initial.Modified:g}\n{initial.FilePath}";
         buttons.Children.Add(details);
-        AddButton(buttons, 1, "IMPORT", ImportProfile);
+        AddButton(buttons, 1, "OPEN XML", ImportProfile);
         AddButton(buttons, 2, "DUPLICATE", DuplicateProfile);
         AddButton(buttons, 3, "EXPORT", ExportProfile);
         AddButton(buttons, 4, "OPEN FOLDER", OpenFolder);
@@ -176,6 +178,15 @@ public sealed class ProfileManagerWindow : Window
     {
         var dialog = new OpenFileDialog { Title = "Import Star Citizen profile", Filter = "Star Citizen profiles (*.xml)|*.xml", Multiselect = false };
         if (dialog.ShowDialog(this) != true) return;
+        if (!StarbindV5SettingsStore.IsUsableProfile(dialog.FileName))
+        {
+            MessageBox.Show(
+                "That file is not an exported Star Citizen control profile.\n\nChoose a layout_*_exported.xml file containing ActionProfiles and action maps.",
+                "Starbind",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
         var item = new ProfileListItem(dialog.FileName, Path.GetFileNameWithoutExtension(dialog.FileName), StarbindV5SettingsStore.DetectChannel(dialog.FileName), File.GetLastWriteTime(dialog.FileName));
         if (_profiles.All(existing => !existing.FilePath.Equals(item.FilePath, StringComparison.OrdinalIgnoreCase))) _profiles.Insert(0, item);
         _list.SelectedItem = item;
@@ -468,7 +479,7 @@ public sealed class StarbindHelpWindow : Window
         stack.Children.Add(Section("3. Review game states", "Use Edit State Bindings to keep all suggested assignments or choose exactly which states should retain the control."));
         stack.Children.Add(Section("4. Resolve conflicts", "Conflicts & Warnings shows duplicated and unrelated assignments. Resolve All lets you choose one action to keep for every duplicate input group."));
         stack.Children.Add(Section("5. Save safely", "Validate, back up, then save. Every write creates a timestamped backup and validates the new XML before it replaces the original."));
-        stack.Children.Add(Section("Axis tuning", "Deadzone and response curve are written to the profile's deviceoptions entry. Test Device shows live input before you commit changes."));
+        stack.Children.Add(Section("Axis tuning", "Deadzone and response curve are written to the profile's deviceoptions entry. Live Input Test shows hardware input before you commit changes."));
         stack.Children.Add(new TextBlock { Text = "Starbind edits exported layout_*_exported.xml profiles. Keep the game's own export as your source profile and retain the Starbind Backups folder.", Foreground = StarbindV5Window.Amber, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 18, 0, 0) });
         var close = StarbindV5Window.DialogButton("CLOSE", StarbindV5Window.Panel2);
         close.HorizontalAlignment = HorizontalAlignment.Right;

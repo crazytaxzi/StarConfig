@@ -6,20 +6,7 @@ namespace StarConfig;
 
 public sealed partial class StarbindV5Window
 {
-    private bool _v8DeviceNavigationHooked;
     private string? _v8LastVisibleDeviceKey;
-
-    private void InstallDeviceNavigationFix()
-    {
-        if (_v8DeviceNavigationHooked) return;
-        _v8DeviceNavigationHooked = true;
-        _deviceCards.LayoutUpdated += (_, _) =>
-        {
-            EnsureSystemDeviceCards();
-            BringSelectedDeviceCardIntoView();
-        };
-        _deviceCanvasHost.LayoutUpdated += (_, _) => RefreshUnplacedControlTray();
-    }
 
     private void BringSelectedDeviceCardIntoView()
     {

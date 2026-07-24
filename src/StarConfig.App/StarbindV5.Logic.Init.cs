@@ -31,7 +31,6 @@ public sealed partial class StarbindV5Window
         {
             var items = profiles.Select(path => new ProfileListItem(path, Path.GetFileNameWithoutExtension(path), StarbindV5SettingsStore.DetectChannel(path), File.GetLastWriteTime(path))).ToList();
             _profilePicker.ItemsSource = items;
-            _profilePicker.DisplayMemberPath = nameof(ProfileListItem.Name);
             _profilePicker.SelectedItem = items.FirstOrDefault(item => item.FilePath.Equals(preferred, StringComparison.OrdinalIgnoreCase)) ?? items.FirstOrDefault();
         }
         finally { _suppressUi = false; }
@@ -41,6 +40,20 @@ public sealed partial class StarbindV5Window
     private void ProfilePickerChanged()
     {
         if (_suppressUi || _profilePicker.SelectedItem is not ProfileListItem selected) return;
+        if (_profile is not null
+            && !selected.FilePath.Equals(_profile.FilePath, StringComparison.OrdinalIgnoreCase)
+            && !ConfirmDiscardPendingChanges("switch profiles"))
+        {
+            _suppressUi = true;
+            try
+            {
+                _profilePicker.SelectedItem = _profilePicker.Items
+                    .OfType<ProfileListItem>()
+                    .FirstOrDefault(item => item.FilePath.Equals(_profile.FilePath, StringComparison.OrdinalIgnoreCase));
+            }
+            finally { _suppressUi = false; }
+            return;
+        }
         LoadProfile(selected.FilePath);
     }
 
@@ -88,9 +101,7 @@ public sealed partial class StarbindV5Window
     {
         _deviceCards.Children.Clear();
         var devices = CurrentDevices();
-        var cardDevices = devices.Where(device => device.Kind is StarbindDeviceKind.Joystick or StarbindDeviceKind.Gamepad).ToList();
-        if (cardDevices.Count == 0) cardDevices = devices.ToList();
-        foreach (var device in cardDevices)
+        foreach (var device in devices.Where(device => device.IsConnected).OrderBy(device => DeviceOrder(device.Kind)).ThenBy(device => device.Instance))
         {
             var template = _hardware.Resolve(device, _settings);
             var selected = _selectedDevice is not null && SameDevice(_selectedDevice, device);
@@ -118,7 +129,9 @@ public sealed partial class StarbindV5Window
             words.Children.Add(new TextBlock { Text = device.ProductName, FontSize = 10.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             words.Children.Add(new TextBlock
             {
-                Text = $"{device.SlotLabel}  •  {DeviceRole(template)}  •  {(device.IsConnected ? "LIVE" : "PROFILE ONLY")}",
+                Text = device.Kind is StarbindDeviceKind.Keyboard or StarbindDeviceKind.Mouse
+                    ? $"{DeviceRole(template)}  •  LIVE"
+                    : $"{device.SlotLabel}  •  {DeviceRole(template)}  •  {(device.IsConnected ? "LIVE" : "PROFILE ONLY")}",
                 Foreground = device.IsConnected ? Muted : Amber,
                 FontSize = 9,
                 TextTrimming = TextTrimming.CharacterEllipsis
@@ -133,27 +146,50 @@ public sealed partial class StarbindV5Window
             _deviceCards.Children.Add(card);
         }
 
-        var add = new Button
+        var live = devices.Count(device => device.IsConnected);
+        _deviceCountText.Text = $"{live} CONNECTED";
+        _deviceCountText.Foreground = Green;
+    }
+
+    private static int DeviceOrder(StarbindDeviceKind kind) => kind switch
+    {
+        StarbindDeviceKind.Keyboard => 0,
+        StarbindDeviceKind.Mouse => 1,
+        StarbindDeviceKind.Joystick => 2,
+        StarbindDeviceKind.Gamepad => 3,
+        _ => 4
+    };
+
+    private void RefreshHardware()
+    {
+        var selectedKey = _selectedDevice is null ? null : HardwareDefinitionService.DeviceKey(_selectedDevice);
+        _detectedDevices = _joysticks.GetConnectedDevices();
+        if (_profile is not null)
         {
-            Content = "+\nAdd Device",
-            Width = 112,
-            Height = 64,
-            Background = Panel2,
-            Foreground = Muted,
-            BorderBrush = Border,
-            Cursor = Cursors.Hand
-        };
-        add.Click += OpenDeviceManager;
-        _deviceCards.Children.Add(add);
-        var physical = devices.Where(device => device.Kind is StarbindDeviceKind.Joystick or StarbindDeviceKind.Gamepad).ToList();
-        var live = physical.Count(device => device.IsConnected);
-        var profileOnly = physical.Count - live;
-        _deviceCountText.Text = profileOnly > 0 ? $"{live} LIVE  •  {profileOnly} PROFILE" : $"{live} CONNECTED";
-        _deviceCountText.Foreground = profileOnly > 0 ? Amber : Green;
+            LoadProfile(_profile.FilePath);
+            if (selectedKey is not null)
+            {
+                var selected = CurrentDevices().FirstOrDefault(device =>
+                    HardwareDefinitionService.DeviceKey(device).Equals(selectedKey, StringComparison.OrdinalIgnoreCase));
+                if (selected is not null) SelectDevice(selected);
+            }
+            return;
+        }
+
+        BuildDeviceCards();
+        BuildDevicePicker();
+        var preferred = selectedKey is null
+            ? CurrentDevices().FirstOrDefault()
+            : CurrentDevices().FirstOrDefault(device =>
+                HardwareDefinitionService.DeviceKey(device).Equals(selectedKey, StringComparison.OrdinalIgnoreCase));
+        if (preferred is not null) SelectDevice(preferred);
+        SetStatus("Connected devices refreshed.");
     }
 
     private static string DeviceRole(HardwareTemplate template) => template.Family switch
     {
+        HardwareFamily.Keyboard => "KEYBOARD",
+        HardwareFamily.Mouse => "MOUSE",
         HardwareFamily.Throttle => "THROTTLE",
         HardwareFamily.Pedals => "PEDALS",
         HardwareFamily.Gamepad => "GAMEPAD",
@@ -162,26 +198,15 @@ public sealed partial class StarbindV5Window
 
     private UIElement BuildDeviceThumbnail(HardwareTemplate template, StarbindDevice device)
     {
-        if (template.ArtworkKey == "joystick")
+        var artwork = StarbindDeviceArtworkV8.Build(template, device, 160, 160, Field, Border2, Cyan, Muted);
+        return new Viewbox
         {
-            var image = new Image { Source = StarbindArtwork.LoadJoystick(), Stretch = Stretch.Uniform, Margin = new Thickness(2) };
-            if (device.ProductName.Contains(" EVO L", StringComparison.OrdinalIgnoreCase) || device.ProductName.Contains(" LEFT", StringComparison.OrdinalIgnoreCase))
-            {
-                image.RenderTransformOrigin = new Point(.5, .5);
-                image.RenderTransform = new ScaleTransform(-1, 1);
-            }
-            return new Border
-            {
-                Width = 52,
-                Height = 52,
-                Background = Field,
-                BorderBrush = Border,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(5),
-                Child = image
-            };
-        }
-        return DeviceArtworkFactory.BuildThumbnail(template.Family, 52, 52, Field, Cyan, Muted);
+            Width = 46,
+            Height = 46,
+            Stretch = Stretch.Uniform,
+            Child = artwork,
+            Uid = $"V8_THUMB:{template.Id}:{device.ProductName}"
+        };
     }
 
     private void BuildDevicePicker()
@@ -206,7 +231,7 @@ public sealed partial class StarbindV5Window
     {
         var devices = CurrentDevices();
         var device = devices.FirstOrDefault(item => item.Kind == StarbindDeviceKind.Joystick && item.IsConnected)
-            ?? devices.FirstOrDefault(item => item.Kind == StarbindDeviceKind.Joystick)
+            ?? devices.FirstOrDefault(item => item.IsConnected)
             ?? devices.FirstOrDefault();
         if (device is null) return;
         SelectDevice(device);
@@ -224,10 +249,22 @@ public sealed partial class StarbindV5Window
         finally { _suppressUi = false; }
         BuildDeviceCards();
         BuildControlTree();
-        _deviceTitle.Text = $"{device.ProductName.ToUpperInvariant()} ({device.SlotLabel})";
-        _deviceSubtitle.Text = $"{_selectedTemplate.DisplayName}  •  {device.Buttons} buttons  •  {device.Axes} axes  •  {(device.IsConnected ? "LIVE DEVICE" : "PROFILE ONLY")}";
+        var productTitle = device.ProductName.ToUpperInvariant();
+        _deviceTitle.Text = productTitle.Equals(device.SlotLabel, StringComparison.OrdinalIgnoreCase)
+            ? productTitle
+            : $"{productTitle} ({device.SlotLabel})";
+        _deviceSubtitle.Text = device.Kind switch
+        {
+            StarbindDeviceKind.Keyboard => $"FULL KEYBOARD  •  {(device.IsConnected ? "LIVE DEVICE" : "PROFILE ONLY")}",
+            StarbindDeviceKind.Mouse => $"{device.Buttons} buttons  •  wheel and movement  •  {(device.IsConnected ? "LIVE DEVICE" : "PROFILE ONLY")}",
+            _ => $"{_selectedTemplate.DisplayName}  •  {device.Buttons} buttons  •  {device.Axes} axes  •  {(device.IsConnected ? "LIVE DEVICE" : "PROFILE ONLY")}"
+        };
         _deviceSubtitle.Foreground = device.IsConnected ? Muted : Amber;
         BuildDeviceVisual();
+        Dispatcher.BeginInvoke(() =>
+        {
+            BringSelectedDeviceCardIntoView();
+        }, System.Windows.Threading.DispatcherPriority.Background);
         var first = _hardware.BuildControls(device, _profile, _settings).FirstOrDefault(control => CurrentAssignments(control).Any())
             ?? _hardware.BuildControls(device, _profile, _settings).FirstOrDefault();
         if (first is not null) SelectControl(first);
@@ -290,6 +327,7 @@ public sealed partial class StarbindV5Window
         _selectedControlName.Text = control.DisplayName;
         _selectedControlInput.Text = $"Physical: {control.Input}";
         _selectedControlType.Text = control.Kind.ToString();
+        _axisSettingsPanel.Visibility = control.IsAxis ? Visibility.Visible : Visibility.Collapsed;
         _selectedControlAssignmentCount.Text = EffectiveAssignments(control).Count().ToString(CultureInfo.InvariantCulture);
         LoadAxisSettings(control);
         BuildStateRows();
