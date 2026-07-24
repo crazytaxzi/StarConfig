@@ -129,7 +129,9 @@ public sealed partial class StarbindV5Window
             words.Children.Add(new TextBlock { Text = device.ProductName, FontSize = 10.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             words.Children.Add(new TextBlock
             {
-                Text = $"{device.SlotLabel}  •  {DeviceRole(template)}  •  {(device.IsConnected ? "LIVE" : "PROFILE ONLY")}",
+                Text = device.Kind is StarbindDeviceKind.Keyboard or StarbindDeviceKind.Mouse
+                    ? $"{DeviceRole(template)}  •  LIVE"
+                    : $"{device.SlotLabel}  •  {DeviceRole(template)}  •  {(device.IsConnected ? "LIVE" : "PROFILE ONLY")}",
                 Foreground = device.IsConnected ? Muted : Amber,
                 FontSize = 9,
                 TextTrimming = TextTrimming.CharacterEllipsis
@@ -247,8 +249,16 @@ public sealed partial class StarbindV5Window
         finally { _suppressUi = false; }
         BuildDeviceCards();
         BuildControlTree();
-        _deviceTitle.Text = $"{device.ProductName.ToUpperInvariant()} ({device.SlotLabel})";
-        _deviceSubtitle.Text = $"{_selectedTemplate.DisplayName}  •  {device.Buttons} buttons  •  {device.Axes} axes  •  {(device.IsConnected ? "LIVE DEVICE" : "PROFILE ONLY")}";
+        var productTitle = device.ProductName.ToUpperInvariant();
+        _deviceTitle.Text = productTitle.Equals(device.SlotLabel, StringComparison.OrdinalIgnoreCase)
+            ? productTitle
+            : $"{productTitle} ({device.SlotLabel})";
+        _deviceSubtitle.Text = device.Kind switch
+        {
+            StarbindDeviceKind.Keyboard => $"FULL KEYBOARD  •  {(device.IsConnected ? "LIVE DEVICE" : "PROFILE ONLY")}",
+            StarbindDeviceKind.Mouse => $"{device.Buttons} buttons  •  wheel and movement  •  {(device.IsConnected ? "LIVE DEVICE" : "PROFILE ONLY")}",
+            _ => $"{_selectedTemplate.DisplayName}  •  {device.Buttons} buttons  •  {device.Axes} axes  •  {(device.IsConnected ? "LIVE DEVICE" : "PROFILE ONLY")}"
+        };
         _deviceSubtitle.Foreground = device.IsConnected ? Muted : Amber;
         BuildDeviceVisual();
         Dispatcher.BeginInvoke(() =>
@@ -317,6 +327,7 @@ public sealed partial class StarbindV5Window
         _selectedControlName.Text = control.DisplayName;
         _selectedControlInput.Text = $"Physical: {control.Input}";
         _selectedControlType.Text = control.Kind.ToString();
+        _axisSettingsPanel.Visibility = control.IsAxis ? Visibility.Visible : Visibility.Collapsed;
         _selectedControlAssignmentCount.Text = EffectiveAssignments(control).Count().ToString(CultureInfo.InvariantCulture);
         LoadAxisSettings(control);
         BuildStateRows();

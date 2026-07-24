@@ -411,7 +411,7 @@ public sealed partial class StarbindV5Window
         }
         _warnings.ItemsSource = warnings;
         _warnings.ItemTemplate = WarningTemplate();
-        _resolveAllButton.IsEnabled = FindConflictGroups().Count > 0;
+        _resolveAllButton.Visibility = FindConflictGroups().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private string FriendlyInputName(string input)

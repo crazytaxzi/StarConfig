@@ -277,10 +277,10 @@ public sealed partial class StarbindV5Window
         stack.Children.Add(SmallLabel("CONTROL TYPE", new Thickness(0, 14, 0, 3)));
         _selectedControlType.FontWeight = FontWeights.SemiBold;
         stack.Children.Add(_selectedControlType);
-        stack.Children.Add(SmallLabel("CURRENT RESPONSE", new Thickness(0, 14, 0, 4)));
+        _axisSettingsPanel.Children.Add(SmallLabel("CURRENT RESPONSE", new Thickness(0, 14, 0, 4)));
         _responseGraph.Height = 142;
         _responseGraph.Background = Field;
-        stack.Children.Add(_responseGraph);
+        _axisSettingsPanel.Children.Add(_responseGraph);
         var settings = new Grid { Margin = new Thickness(0, 10, 0, 0) };
         settings.ColumnDefinitions.Add(new ColumnDefinition());
         settings.ColumnDefinitions.Add(new ColumnDefinition());
@@ -301,7 +301,8 @@ public sealed partial class StarbindV5Window
         curveStack.Children.Add(_curvePicker);
         Grid.SetColumn(curveStack, 1);
         settings.Children.Add(curveStack);
-        stack.Children.Add(settings);
+        _axisSettingsPanel.Children.Add(settings);
+        stack.Children.Add(_axisSettingsPanel);
         stack.Children.Add(SmallLabel("CURRENT ASSIGNMENTS", new Thickness(0, 14, 0, 3)));
         _selectedControlAssignmentCount.Text = "0";
         _selectedControlAssignmentCount.Foreground = Green;
@@ -413,7 +414,9 @@ public sealed partial class StarbindV5Window
         var browserHeader = new Grid();
         browserHeader.ColumnDefinitions.Add(new ColumnDefinition());
         browserHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
-        browserHeader.Children.Add(PanelTitle("ACTIONS — SEARCH, THEN DOUBLE-CLICK OR DRAG TO ASSIGN"));
+        var browserTitle = PanelTitle("ACTIONS");
+        browserTitle.ToolTip = "Search, then double-click an action or drag it onto a physical control.";
+        browserHeader.Children.Add(browserTitle);
         StyleTextBox(_actionSearch);
         _actionSearch.ToolTip = "Search by friendly name, raw action, category, intent, behavior or game state";
         _actionSearch.TextChanged += (_, _) => BuildActionBrowser();

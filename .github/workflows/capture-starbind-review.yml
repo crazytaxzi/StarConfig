@@ -107,7 +107,7 @@ jobs:
           New-Item -ItemType Directory -Force '.\capture\screenshots' | Out-Null
           Start-Sleep -Seconds 6
           Capture $process.MainWindowHandle '.\capture\screenshots\01-keyboard.png'
-          Click 115 182
+          Click 115 209
           [System.Windows.Forms.SendKeys]::SendWait('{HOME}{DOWN}{DOWN}{ENTER}')
           Start-Sleep -Seconds 3
           Capture $process.MainWindowHandle '.\capture\screenshots\02-joystick.png'

@@ -89,6 +89,7 @@ public sealed partial class StarbindV5Window : Window
     private readonly TextBlock _selectedControlInput = new();
     private readonly TextBlock _selectedControlType = new();
     private readonly TextBlock _selectedControlAssignmentCount = new();
+    private readonly StackPanel _axisSettingsPanel = new();
     private readonly Canvas _responseGraph = new();
     private readonly ComboBox _deadzonePicker = new();
     private readonly ComboBox _curvePicker = new();
