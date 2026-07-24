@@ -1,5 +1,6 @@
 using StarConfig;
 using System.Xml.Linq;
+using WpfKey = System.Windows.Input.Key;
 
 var xml = """
 <ActionMaps>
@@ -84,8 +85,47 @@ try
     Require(profile.Actions.Single(x => x.ActionName == "v_operator_mode_cycle").DisplayName == "Cycle Operator Mode", "Operator Mode display name is not explicit.");
     Require(profile.Actions.Single(x => x.ActionName == "v_master_mode_cycle").DisplayName == "Cycle Master Mode", "Master Mode display name is not explicit.");
 
+    var suggestionPlan = new ControlBindingPlan { Input = "js2_y", FriendlyName = "Y Axis" };
+    var flightSuggestion = profile.Actions.Single(x => x.ActionName == "v_strafe_longitudinal");
+    var onFootSuggestion = profile.Actions.Single(x => x.ActionName == "moveforward");
+    suggestionPlan.States["Flight"] = new PlannedStateBinding
+    {
+        Context = "Flight",
+        Choices = [flightSuggestion],
+        Existing = [],
+        Enabled = true,
+        Action = flightSuggestion,
+        Status = "PENDING"
+    };
+    suggestionPlan.States["On Foot"] = new PlannedStateBinding
+    {
+        Context = "On Foot",
+        Choices = [onFootSuggestion],
+        Existing = [],
+        Enabled = false,
+        Action = null,
+        Status = "EMPTY"
+    };
+    Require(StarbindSuggestions.ApplyRelatedActions(suggestionPlan, flightSuggestion, approve: false, includeExisting: false) == 1, "Related action suggestion was not found.");
+    Require(suggestionPlan.States["On Foot"].Action == onFootSuggestion, "The semantic peer was not selected as the suggestion.");
+    Require(!suggestionPlan.States["On Foot"].Enabled, "A related action was silently enabled before user approval.");
+    Require(suggestionPlan.States["On Foot"].Status == "SUGGESTED", "An unapproved related action was not marked as a suggestion.");
+    suggestionPlan.IsDirty = true;
+    service.SaveWorkspace(profile, [suggestionPlan], []);
+    var unapprovedReload = service.Load(file, []);
+    Require(!unapprovedReload.Actions.Any(x => x.ActionName == "moveforward" && x.Input == "js2_y"), "An unapproved related action was written to the profile.");
+    Require(StarbindSuggestions.ApplyRelatedActions(suggestionPlan, flightSuggestion, approve: true, includeExisting: false) == 1, "An approved related action was not applied.");
+    Require(suggestionPlan.States["On Foot"].Enabled, "An explicitly approved related action was not enabled.");
+
     var hardware = new HardwareDefinitionService();
     var settings = new StarbindV5Settings();
+    var keyboardTemplate = hardware.Templates.Single(x => x.Family == HardwareFamily.Keyboard);
+    Require(keyboardTemplate.Controls.Count >= 90, "The keyboard hardware definition is incomplete.");
+    Require(keyboardTemplate.Controls.Any(x => x.InputSuffix == "np_add"), "The keyboard hardware definition is missing numpad controls.");
+    Require(keyboardTemplate.Controls.Any(x => x.InputSuffix == "f12"), "The keyboard hardware definition is missing function keys.");
+    Require(StarbindKeyboardInput.Name(WpfKey.D1) == "1", "Top-row number key capture does not match the profile input name.");
+    Require(StarbindKeyboardInput.Name(WpfKey.OemMinus) == "minus", "Punctuation key capture does not match the profile input name.");
+    Require(StarbindKeyboardInput.Name(WpfKey.NumPad1) == "np_1", "Numpad key capture does not match the profile input name.");
     var rightStick = profile.Devices.Single(x => x.Instance == 1 && x.Kind == StarbindDeviceKind.Joystick);
     var rightTemplate = hardware.Resolve(rightStick, settings);
     Require(rightTemplate.Id == "vkb-gladiator", "VKB Gladiator hardware template was not selected.");

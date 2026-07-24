@@ -248,9 +248,5 @@ public sealed class StarbindV8DeviceTestWindow : Window
         return null;
     }
 
-    private static string KeyName(Key key) => key switch
-    {
-        Key.Space => "space", Key.LeftCtrl => "lctrl", Key.RightCtrl => "rctrl", Key.LeftShift => "lshift", Key.RightShift => "rshift",
-        Key.LeftAlt => "lalt", Key.RightAlt => "ralt", Key.Return => "enter", Key.Back => "backspace", _ => key.ToString().ToLowerInvariant()
-    };
+    private static string KeyName(Key key) => StarbindKeyboardInput.Name(key);
 }

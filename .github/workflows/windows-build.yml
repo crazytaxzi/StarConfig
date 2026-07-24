@@ -107,13 +107,13 @@ jobs:
       - name: Upload portable application
         uses: actions/upload-artifact@v4
         with:
-          name: Starbind-v0.5.0-portable
+          name: Starbind-portable
           path: artifacts/Starbind
           if-no-files-found: error
 
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: Starbind-Setup-v0.5.0
+          name: Starbind-Setup
           path: artifacts/Installer/Starbind-Setup.exe
           if-no-files-found: error

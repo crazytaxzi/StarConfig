@@ -265,9 +265,17 @@ public sealed class HardwareDefinitionService
 
     private static HardwareTemplate BuildKeyboard()
     {
-        var controls = new List<HardwareControlDefinition>();
-        foreach (var key in new[] { "w", "a", "s", "d", "space", "lshift", "lctrl", "lalt", "q", "e", "r", "f", "c", "v", "x", "z", "tab", "enter", "escape", "1", "2", "3", "4", "5" })
-            controls.Add(new HardwareControlDefinition(key, "Key " + StarbindText.Humanize(key), StarbindControlKind.Key, "Keys", 0, 0, 0, 0));
+        var controls = StarbindKeyboardCatalog.Keys
+            .Select(key => new HardwareControlDefinition(
+                key.Suffix,
+                key.Name,
+                StarbindControlKind.Key,
+                key.Group,
+                0,
+                0,
+                0,
+                0))
+            .ToList();
         return new HardwareTemplate("keyboard", "Keyboard", HardwareFamily.Keyboard, [], controls, "keyboard");
     }
 

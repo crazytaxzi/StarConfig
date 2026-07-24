@@ -8,7 +8,7 @@ set "DOTNET_DIR=%TOOLS%\dotnet"
 set "DOTNET_EXE=%DOTNET_DIR%\dotnet.exe"
 set "SDK_ZIP=%TOOLS%\dotnet-sdk-8.0.126-win-x64.zip"
 set "SDK_URL=https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.126/dotnet-sdk-8.0.126-win-x64.zip"
-set "APP_OUT=%~dp0dist\StarConfig"
+set "APP_OUT=%~dp0dist\Starbind"
 set "INSTALLER_OUT=%~dp0dist\Installer"
 set "PAYLOAD=%~dp0src\StarConfig.Installer\Payload.zip"
 
@@ -81,7 +81,7 @@ if exist "%PAYLOAD%" del /q "%PAYLOAD%"
 mkdir "%APP_OUT%"
 mkdir "%INSTALLER_OUT%"
 
-echo Building standalone StarConfig application...
+echo Building standalone Starbind application...
 "%DOTNET_EXE%" restore "%~dp0StarConfig.sln"
 if errorlevel 1 goto :failed
 
@@ -91,7 +91,7 @@ if errorlevel 1 goto :failed
 (
     echo STARCONFIG
     echo.
-    echo Run StarConfig.exe.
+    echo Run Starbind.exe.
     echo Select an exported Star Citizen XML profile.
     echo Select an action, click Listen for Input, press or move the control, then save.
     echo Every save creates a timestamped backup beside the profile.
@@ -101,11 +101,11 @@ echo Packing application into the installer...
 tar.exe -a -c -f "%PAYLOAD%" -C "%APP_OUT%" .
 if errorlevel 1 goto :failed
 
-echo Building StarConfig-Setup.exe...
+echo Building Starbind-Setup.exe...
 "%DOTNET_EXE%" publish "%~dp0src\StarConfig.Installer\StarConfig.Installer.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "%INSTALLER_OUT%"
 if errorlevel 1 goto :failed
 
-if not exist "%INSTALLER_OUT%\StarConfig-Setup.exe" goto :failed
+if not exist "%INSTALLER_OUT%\Starbind-Setup.exe" goto :failed
 
 del /q "%PAYLOAD%" >nul 2>nul
 
@@ -114,10 +114,10 @@ echo ============================================================
 echo   BUILD COMPLETE
 echo.
 echo   USER DOWNLOAD:
-echo   %INSTALLER_OUT%\StarConfig-Setup.exe
+echo   %INSTALLER_OUT%\Starbind-Setup.exe
 echo.
 echo   PORTABLE APP:
-echo   %APP_OUT%\StarConfig.exe
+echo   %APP_OUT%\Starbind.exe
 echo ============================================================
 echo.
 start "" "%INSTALLER_OUT%"

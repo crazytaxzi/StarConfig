@@ -30,7 +30,7 @@ public sealed class MainWindow : Window
     private static readonly Brush BackgroundBrush = new SolidColorBrush(Color.FromRgb(8, 15, 23));
     private static readonly Brush PanelBrush = new SolidColorBrush(Color.FromRgb(17, 25, 35));
     private static readonly Brush CardBrush = new SolidColorBrush(Color.FromRgb(23, 34, 49));
-    private static readonly Brush BorderBrush = new SolidColorBrush(Color.FromRgb(49, 70, 93));
+    private new static readonly Brush BorderBrush = new SolidColorBrush(Color.FromRgb(49, 70, 93));
     private static readonly Brush AccentBrush = new SolidColorBrush(Color.FromRgb(50, 140, 255));
     private static readonly Brush TextBrush = new SolidColorBrush(Color.FromRgb(236, 244, 255));
     private static readonly Brush MutedBrush = new SolidColorBrush(Color.FromRgb(154, 170, 189));

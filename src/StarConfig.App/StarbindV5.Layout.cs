@@ -11,117 +11,7 @@ public sealed partial class StarbindV5Window
 {
     private UIElement BuildLayout()
     {
-        var outer = new Grid();
-        outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
-        outer.ColumnDefinitions.Add(new ColumnDefinition());
-        outer.Children.Add(BuildReferenceRail());
-        var app = BuildApplicationShell();
-        Grid.SetColumn(app, 1);
-        outer.Children.Add(app);
-        return outer;
-    }
-
-    private UIElement BuildReferenceRail()
-    {
-        var gradient = new LinearGradientBrush
-        {
-            StartPoint = new Point(0, 0),
-            EndPoint = new Point(0, 1),
-            GradientStops =
-            {
-                new GradientStop((Color)ColorConverter.ConvertFromString("#07111F"), 0),
-                new GradientStop((Color)ColorConverter.ConvertFromString("#081B31"), 0.55),
-                new GradientStop((Color)ColorConverter.ConvertFromString("#07121F"), 1)
-            }
-        };
-        var rail = new Border { Background = gradient, BorderBrush = Border2, BorderThickness = new Thickness(0, 0, 1, 0) };
-        var grid = new Grid();
-        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(72) });
-        grid.RowDefinitions.Add(new RowDefinition());
-        rail.Child = grid;
-
-        var brand = new Border { BorderBrush = Border, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(18, 0, 14, 0) };
-        var brandGrid = new Grid();
-        brandGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(42) });
-        brandGrid.ColumnDefinitions.Add(new ColumnDefinition());
-        brandGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        brandGrid.Children.Add(new TextBlock { Text = "✦", Foreground = Cyan, FontSize = 34, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center });
-        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
-        words.Children.Add(new TextBlock { Text = "STARBIND", FontSize = 23, FontWeight = FontWeights.Bold, Foreground = Text });
-        words.Children.Add(new TextBlock { Text = "Star Citizen Control Mapper", FontSize = 10, Foreground = Muted });
-        Grid.SetColumn(words, 1);
-        brandGrid.Children.Add(words);
-        var version = new TextBlock { Text = "v0.7.0", Foreground = Faint, FontSize = 9, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 13) };
-        Grid.SetColumn(version, 2);
-        brandGrid.Children.Add(version);
-        brand.Child = brandGrid;
-        grid.Children.Add(brand);
-
-        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        var stack = new StackPanel { Margin = new Thickness(16, 12, 14, 18) };
-        stack.Children.Add(RailHeading("SCOPE OVERVIEW"));
-        foreach (var item in new[]
-        {
-            "Detects connected controls and separates live devices from profile-only devices",
-            "Loads exported Star Citizen control profiles and remembers the active profile",
-            "Explains actions in plain language instead of exposing XML vocabulary",
-            "Maps one physical control across Flight, Vehicle, On Foot, EVA, Turret, Mining and Salvage",
-            "Detects duplicate, conflicting and semantically similar actions",
-            "Suggests compatible cross-state bindings and asks before changing them",
-            "Shows physical controls, live response, deadzones and response curves",
-            "Validates, backs up, saves profiles and launches Star Citizen"
-        }) stack.Children.Add(RailBullet(item));
-
-        stack.Children.Add(RailHeading("KEY FEATURES", new Thickness(0, 18, 0, 8)));
-        stack.Children.Add(RailFeature("◈", "Automatic Device Detection", "Shows live hardware, profile-only hardware, model, role and connection state."));
-        stack.Children.Add(RailFeature("◎", "Action Intelligence", "Documents actions, intent, behavior and important differences such as Operator Mode versus Master Mode."));
-        stack.Children.Add(RailFeature("⌁", "Smart Mapping Assistant", "Suggests matching actions across game states without silently merging them."));
-        stack.Children.Add(RailFeature("◇", "State-Aware Binding", "Edits Flight, Vehicle, On Foot, EVA, Turret, Mining and Salvage assignments together."));
-        stack.Children.Add(RailFeature("!", "Conflict Detection", "Finds duplicate inputs, unrelated intents, missing actions and risky replacements."));
-        stack.Children.Add(RailFeature("▧", "Profile Management", "Imports, duplicates, exports and switches profiles for ships, roles or play styles."));
-        stack.Children.Add(RailFeature("✓", "Safe and Reversible", "Creates timestamped backups and validates XML before replacing the original profile."));
-        stack.Children.Add(RailFeature("▶", "One-Click Launch", "Saves the profile and opens the RSI Launcher when mapping is complete."));
-        scroll.Content = stack;
-        Grid.SetRow(scroll, 1);
-        grid.Children.Add(scroll);
-        return rail;
-    }
-
-    private static TextBlock RailHeading(string text, Thickness? margin = null) => new()
-    {
-        Text = text,
-        Foreground = Cyan,
-        FontWeight = FontWeights.Bold,
-        FontSize = 13,
-        Margin = margin ?? new Thickness(0, 0, 0, 8)
-    };
-
-    private static UIElement RailBullet(string text)
-    {
-        var row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
-        row.ColumnDefinitions.Add(new ColumnDefinition());
-        row.Children.Add(new TextBlock { Text = "•", Foreground = Text, FontSize = 12 });
-        var body = new TextBlock { Text = text, Foreground = Text, FontSize = 10.5, TextWrapping = TextWrapping.Wrap, LineHeight = 15 };
-        Grid.SetColumn(body, 1);
-        row.Children.Add(body);
-        return row;
-    }
-
-    private static UIElement RailFeature(string icon, string title, string description)
-    {
-        var row = new Grid { Margin = new Thickness(0, 0, 0, 11) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
-        row.ColumnDefinitions.Add(new ColumnDefinition());
-        var iconBox = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(7), Background = BlueDim, BorderBrush = Blue, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Top };
-        iconBox.Child = new TextBlock { Text = icon, Foreground = Cyan, FontSize = 16, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(iconBox);
-        var words = new StackPanel();
-        words.Children.Add(new TextBlock { Text = title, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = 11 });
-        words.Children.Add(new TextBlock { Text = description, Foreground = Muted, FontSize = 9.5, TextWrapping = TextWrapping.Wrap, LineHeight = 13 });
-        Grid.SetColumn(words, 1);
-        row.Children.Add(words);
-        return row;
+        return BuildApplicationShell();
     }
 
     private UIElement BuildApplicationShell()
@@ -186,7 +76,8 @@ public sealed partial class StarbindV5Window
         grid.Children.Add(connected);
 
         var menu = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        menu.Children.Add(TopButton("▧  Profiles", OpenProfileManager));
+        menu.Children.Add(TopButton("▧  Open Profile", OpenProfileManager));
+        menu.Children.Add(TopButton("↻  Refresh", (_, _) => RefreshHardware()));
         menu.Children.Add(TopButton("⚙  Settings", OpenSettingsWindow));
         menu.Children.Add(TopButton("?  Help", OpenHelpWindow));
         Grid.SetColumn(menu, 4);
@@ -204,10 +95,10 @@ public sealed partial class StarbindV5Window
     private UIElement BuildMainWorkspace()
     {
         var grid = new Grid { Margin = new Thickness(12, 0, 12, 8) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(205) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
         grid.Children.Add(BuildControlPanel());
         var visual = BuildVisualPanel();
         visual.Margin = new Thickness(8, 0, 8, 0);
@@ -282,21 +173,16 @@ public sealed partial class StarbindV5Window
 
         var tools = new Grid { Margin = new Thickness(10, 5, 10, 5) };
         tools.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        tools.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         tools.ColumnDefinitions.Add(new ColumnDefinition());
         tools.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        ConfigureButton(_view3DButton, "◇  View in 3D", OpenDevice3D, Panel2);
-        _view3DButton.Margin = new Thickness(0, 0, 5, 0);
-        tools.Children.Add(_view3DButton);
-        ConfigureButton(_testButton, "◉  Test Device", OpenDeviceTester, Panel2);
+        ConfigureButton(_testButton, "◉  LIVE INPUT TEST", OpenCorrectedDeviceTester, Panel2);
         _testButton.Margin = new Thickness(0, 0, 10, 0);
-        Grid.SetColumn(_testButton, 1);
         tools.Children.Add(_testButton);
         _showUnassigned.Margin = new Thickness(8, 0, 0, 0);
         _showUnassigned.HorizontalAlignment = HorizontalAlignment.Center;
         _showUnassigned.Checked += (_, _) => RebuildControlsAndVisual();
         _showUnassigned.Unchecked += (_, _) => RebuildControlsAndVisual();
-        Grid.SetColumn(_showUnassigned, 2);
+        Grid.SetColumn(_showUnassigned, 1);
         tools.Children.Add(_showUnassigned);
         var zoomStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         zoomStack.Children.Add(new TextBlock { Text = "Zoom", Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
@@ -306,7 +192,7 @@ public sealed partial class StarbindV5Window
         _zoomPicker.SelectedItem = "100%";
         _zoomPicker.SelectionChanged += (_, _) => ZoomChanged();
         zoomStack.Children.Add(_zoomPicker);
-        Grid.SetColumn(zoomStack, 3);
+        Grid.SetColumn(zoomStack, 2);
         tools.Children.Add(zoomStack);
         Grid.SetRow(tools, 2);
         visualGrid.Children.Add(tools);
@@ -330,7 +216,7 @@ public sealed partial class StarbindV5Window
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var summary = new StackPanel { Width = 390 };
-        summary.Children.Add(new TextBlock { Text = "DUPLICATE / SIMILAR ACTION DETECTED", Foreground = Amber, FontSize = 11, FontWeight = FontWeights.Bold });
+        summary.Children.Add(new TextBlock { Text = "RELATED ACTIONS AVAILABLE", Foreground = Cyan, FontSize = 11, FontWeight = FontWeights.Bold });
         _mappingAssistantBody.Foreground = Muted;
         _mappingAssistantBody.FontSize = 10;
         _mappingAssistantBody.TextWrapping = TextWrapping.Wrap;
@@ -338,10 +224,10 @@ public sealed partial class StarbindV5Window
         summary.Children.Add(_mappingAssistantBody);
         summary.Children.Add(_mappingAssistantStates);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 7, 0, 0) };
-        var keepAll = DialogButton("YES, KEEP ALL", BlueDim);
+        var keepAll = DialogButton("ADD ALL SUGGESTIONS", BlueDim);
         keepAll.Click += MappingAssistantKeepAll;
         buttons.Children.Add(keepAll);
-        var choose = DialogButton("NO, LET ME CHOOSE", Panel2);
+        var choose = DialogButton("CHOOSE STATES", Panel2);
         choose.Click += MappingAssistantChoose;
         buttons.Children.Add(choose);
         summary.Children.Add(buttons);
@@ -356,8 +242,8 @@ public sealed partial class StarbindV5Window
         _mappingAssistantChooser.BorderThickness = new Thickness(1);
         _mappingAssistantChooser.CornerRadius = new CornerRadius(5);
         var chooserStack = new StackPanel();
-        chooserStack.Children.Add(new TextBlock { Text = "REMOVE FROM WHICH STATE?", Foreground = Cyan, FontWeight = FontWeights.Bold, FontSize = 10 });
-        chooserStack.Children.Add(new TextBlock { Text = "Checked states keep this physical control. Unchecked states lose the input when saved.", Foreground = Muted, FontSize = 9, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 6) });
+        chooserStack.Children.Add(new TextBlock { Text = "USE THIS CONTROL IN WHICH STATES?", Foreground = Cyan, FontWeight = FontWeights.Bold, FontSize = 10 });
+        chooserStack.Children.Add(new TextBlock { Text = "Only checked assignments will be added. Existing assignments remain selected unless you explicitly uncheck them.", Foreground = Muted, FontSize = 9, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 6) });
         var chooserScroll = new ScrollViewer { Content = _mappingAssistantChooserRows, MaxHeight = 120, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         chooserStack.Children.Add(chooserScroll);
         ConfigureButton(_mappingAssistantConfirm, "CONFIRM", MappingAssistantConfirm, BlueDim);
@@ -434,7 +320,7 @@ public sealed partial class StarbindV5Window
         scroll.Content = stack;
         panel.Child = scroll;
         stack.Children.Add(PanelTitle("ACTION ASSIGNMENT"));
-        stack.Children.Add(SmallLabel("PRIMARY ACTION", new Thickness(0, 9, 0, 4)));
+        stack.Children.Add(SmallLabel("QUICK ASSIGN", new Thickness(0, 9, 0, 4)));
         var primaryGrid = new Grid();
         primaryGrid.ColumnDefinitions.Add(new ColumnDefinition());
         primaryGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
@@ -446,6 +332,14 @@ public sealed partial class StarbindV5Window
         Grid.SetColumn(more, 1);
         primaryGrid.Children.Add(more);
         stack.Children.Add(primaryGrid);
+        stack.Children.Add(new TextBlock
+        {
+            Text = "Choose any action for this physical control. Related actions in other game states are suggestions until you approve them.",
+            Foreground = Faint,
+            FontSize = 9,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 5, 0, 0)
+        });
         stack.Children.Add(SmallLabel("STATE BINDINGS", new Thickness(0, 12, 0, 5)));
         stack.Children.Add(_stateRows);
         ConfigureButton(_applyButton, "EDIT STATE BINDINGS", OpenStateBindingEditor, Panel2);
@@ -471,9 +365,9 @@ public sealed partial class StarbindV5Window
     private UIElement BuildBottomWorkspace()
     {
         var grid = new Grid { Margin = new Thickness(12, 0, 12, 8) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(290) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
         grid.ColumnDefinitions.Add(new ColumnDefinition());
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(510) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(480) });
         grid.Children.Add(BuildWarningsPanel());
         var browser = BuildActionBrowserPanel();
         browser.Margin = new Thickness(8, 0, 8, 0);
@@ -519,7 +413,7 @@ public sealed partial class StarbindV5Window
         var browserHeader = new Grid();
         browserHeader.ColumnDefinitions.Add(new ColumnDefinition());
         browserHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
-        browserHeader.Children.Add(PanelTitle("ACTION EXPLANATION BROWSER"));
+        browserHeader.Children.Add(PanelTitle("ACTIONS — SEARCH, THEN DOUBLE-CLICK OR DRAG TO ASSIGN"));
         StyleTextBox(_actionSearch);
         _actionSearch.ToolTip = "Search by friendly name, raw action, category, intent, behavior or game state";
         _actionSearch.TextChanged += (_, _) => BuildActionBrowser();
@@ -532,6 +426,7 @@ public sealed partial class StarbindV5Window
         browserBody.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(54, GridUnitType.Star) });
         StyleTree(_actionTree);
         _actionTree.SelectedItemChanged += (_, _) => BrowserActionChanged();
+        _actionTree.MouseDoubleClick += BrowserActionDoubleClicked;
         browserBody.Children.Add(_actionTree);
         var detail = new Border { Background = Field, BorderBrush = Border, BorderThickness = new Thickness(1), Padding = new Thickness(9), Margin = new Thickness(7, 0, 0, 0) };
         var detailGrid = new Grid();
