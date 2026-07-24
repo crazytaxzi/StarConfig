@@ -1,4 +1,5 @@
 using System.Windows.Media.Imaging;
+using System.IO.Packaging;
 
 namespace StarConfig;
 
@@ -16,6 +17,7 @@ public static class StarbindProductArtwork
     public static BitmapImage? Load(string templateId)
     {
         if (!Assets.TryGetValue(templateId, out var fileName)) return null;
+        _ = PackUriHelper.UriSchemePack;
         var image = new BitmapImage();
         image.BeginInit();
         image.CacheOption = BitmapCacheOption.OnLoad;
