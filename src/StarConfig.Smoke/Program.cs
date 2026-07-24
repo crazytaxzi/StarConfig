@@ -84,6 +84,14 @@ try
     Require(profile.Actions.Single(x => x.ActionName == "v_operator_mode_cycle").Intent != profile.Actions.Single(x => x.ActionName == "v_master_mode_cycle").Intent, "Operator Mode and Master Mode were merged.");
     Require(profile.Actions.Single(x => x.ActionName == "v_operator_mode_cycle").DisplayName == "Cycle Operator Mode", "Operator Mode display name is not explicit.");
     Require(profile.Actions.Single(x => x.ActionName == "v_master_mode_cycle").DisplayName == "Cycle Master Mode", "Master Mode display name is not explicit.");
+    var landingGear = profile.Actions.FirstOrDefault(x => x.DisplayName.Contains("Landing Gear", StringComparison.OrdinalIgnoreCase));
+    if (landingGear is not null)
+    {
+        Require(StarbindActionSearch.Matches(landingGear, "gear"), "Friendly action search did not match landing gear.");
+        Require(StarbindActionSearch.Matches(landingGear, "lg"), "Landing gear alias search failed.");
+        Require(!StarbindActionSearch.Matches(landingGear, "quantum"), "Unrelated action alias produced a false match.");
+    }
+    Require(StarbindActionSearch.Matches(profile.Actions.Single(x => x.ActionName == "v_master_mode_cycle"), "master cycle"), "Multi-token action search failed.");
 
     var suggestionPlan = new ControlBindingPlan { Input = "js2_y", FriendlyName = "Y Axis" };
     var flightSuggestion = profile.Actions.Single(x => x.ActionName == "v_strafe_longitudinal");

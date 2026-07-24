@@ -484,7 +484,11 @@ public sealed partial class StarbindV5Window
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
         footer.Child = grid;
         var statusStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        statusStack.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = Green, Margin = new Thickness(0, 0, 8, 0) });
+        _statusDot.Width = 9;
+        _statusDot.Height = 9;
+        _statusDot.Fill = Green;
+        _statusDot.Margin = new Thickness(0, 0, 8, 0);
+        statusStack.Children.Add(_statusDot);
         _status.Text = "Ready";
         _status.TextTrimming = TextTrimming.CharacterEllipsis;
         statusStack.Children.Add(_status);

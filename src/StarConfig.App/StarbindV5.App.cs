@@ -104,6 +104,7 @@ public sealed partial class StarbindV5Window : Window
     private readonly TextBlock _browserActionBody = new();
     private readonly WrapPanel _stateOverview = new() { Orientation = Orientation.Horizontal };
     private readonly TextBlock _status = new();
+    private readonly ShapeEllipse _statusDot = new();
     private readonly TextBlock _savedText = new();
     private readonly Button _listenButton = new();
     private readonly Button _testButton = new();
@@ -121,6 +122,7 @@ public sealed partial class StarbindV5Window : Window
     private readonly Border _mappingAssistantChooser = new();
     private readonly StackPanel _mappingAssistantChooserRows = new();
     private readonly Button _mappingAssistantConfirm = new();
+    private const string GuideVersion = "0.8.1";
 
     public StarbindV5Window()
     {

@@ -127,6 +127,7 @@ public sealed class StarbindV5Settings
     public List<string> ProfileFolders { get; set; } = [];
     public Dictionary<string, string> DeviceRoleOverrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public bool ConfirmBeforeWrite { get; set; } = true;
+    public string? CompletedGuideVersion { get; set; }
 }
 
 public sealed record DeviceActivityRow(DateTime Time, string Control, string Input, string Value)

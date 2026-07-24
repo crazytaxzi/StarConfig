@@ -22,6 +22,15 @@ public sealed partial class StarbindV5Window
             SetStatus("Open an exported Star Citizen layout XML profile to begin.");
         }
         _settingsStore.Save(_settings);
+        if (!string.Equals(_settings.CompletedGuideVersion, GuideVersion, StringComparison.OrdinalIgnoreCase))
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                new StarbindHelpWindow(true) { Owner = this }.ShowDialog();
+                _settings.CompletedGuideVersion = GuideVersion;
+                _settingsStore.Save(_settings);
+            });
+        }
     }
 
     private void PopulateProfilePicker(IReadOnlyList<string> profiles, string? preferred)
