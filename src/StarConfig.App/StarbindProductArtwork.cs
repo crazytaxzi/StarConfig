@@ -2,7 +2,7 @@ using System.Windows.Media.Imaging;
 
 namespace StarConfig;
 
-internal static class StarbindProductArtwork
+public static class StarbindProductArtwork
 {
     private static readonly IReadOnlyDictionary<string, string> Assets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {

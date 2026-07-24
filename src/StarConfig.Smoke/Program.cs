@@ -142,6 +142,11 @@ try
     Require(namedControls.Any(x => x.Input == "js1_button3" && x.DisplayName == "Weapon 1"), "Named Weapon 1 control was not created.");
     Require(rightTemplate.Controls.Any(x => x.Group == "Encoders"), "Encoder options are missing from the VKB template.");
     Require(rightTemplate.Controls.Any(x => x.Group == "System Controls"), "System Controls are missing from the VKB template.");
+    foreach (var artworkId in new[] { "vkb-gladiator", "vkb-stecs", "logitech-rudder", "t16000", "virpil-stick" })
+    {
+        var artwork = StarbindProductArtwork.Load(artworkId);
+        Require(artwork is not null && artwork.PixelWidth > 0 && artwork.PixelHeight > 0, $"Product artwork '{artworkId}' was not embedded or could not be decoded.");
+    }
 
     var atc = profile.Actions.Single(x => x.ActionName == "v_atc_loading_area_request");
     service.SaveAssignments(profile,
