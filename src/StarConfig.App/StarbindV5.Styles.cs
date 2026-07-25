@@ -141,10 +141,14 @@ public sealed partial class StarbindV5Window
 
     private static Border Card() => new()
     {
-        Background = Panel,
+        Background = new LinearGradientBrush(
+            Color.FromRgb(12, 25, 37),
+            Color.FromRgb(8, 18, 28),
+            new Point(0, 0),
+            new Point(1, 1)),
         BorderBrush = Border,
         BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(6)
+        CornerRadius = new CornerRadius(3)
     };
 
     private static TextBlock PanelTitle(string text) => new()
@@ -152,7 +156,7 @@ public sealed partial class StarbindV5Window
         Text = text,
         FontSize = 11,
         FontWeight = FontWeights.Bold,
-        Foreground = Text
+        Foreground = Cyan
     };
 
     private static TextBlock SmallLabel(string text, Thickness margin) => new()

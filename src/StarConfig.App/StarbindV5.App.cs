@@ -32,16 +32,16 @@ public static class StarbindV5Program
 
 public sealed partial class StarbindV5Window : Window
 {
-    internal static readonly Brush Bg = Paint("#080C12");
-    internal static readonly Brush Rail = Paint("#0C121A");
-    internal static readonly Brush Panel = Paint("#121922");
-    internal static readonly Brush Panel2 = Paint("#171F29");
-    internal static readonly Brush Field = Paint("#0D131A");
-    internal static readonly Brush Border = Paint("#303B49");
-    internal static readonly Brush Border2 = Paint("#46576B");
-    internal static readonly Brush Blue = Paint("#3E8DFF");
-    internal static readonly Brush BlueDim = Paint("#173A67");
-    internal static readonly Brush Cyan = Paint("#6AB9FF");
+    internal static readonly Brush Bg = Paint("#050B12");
+    internal static readonly Brush Rail = Paint("#07111C");
+    internal static readonly Brush Panel = Paint("#0B1621");
+    internal static readonly Brush Panel2 = Paint("#101E2B");
+    internal static readonly Brush Field = Paint("#07111A");
+    internal static readonly Brush Border = Paint("#1E3346");
+    internal static readonly Brush Border2 = Paint("#31536E");
+    internal static readonly Brush Blue = Paint("#168DFF");
+    internal static readonly Brush BlueDim = Paint("#123A60");
+    internal static readonly Brush Cyan = Paint("#55C7FF");
     internal static readonly Brush Green = Paint("#4CD46B");
     internal static readonly Brush Amber = Paint("#F3B34B");
     internal static readonly Brush Red = Paint("#F06868");
@@ -122,7 +122,7 @@ public sealed partial class StarbindV5Window : Window
     private readonly Border _mappingAssistantChooser = new();
     private readonly StackPanel _mappingAssistantChooserRows = new();
     private readonly Button _mappingAssistantConfirm = new();
-    private const string GuideVersion = "0.8.1";
+    private const string GuideVersion = "0.8.3";
 
     public StarbindV5Window()
     {

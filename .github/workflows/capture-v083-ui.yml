@@ -1,0 +1,103 @@
+name: Capture Starbind v0.8.3 UI
+
+on:
+  workflow_dispatch:
+
+jobs:
+  capture:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish Starbind
+        shell: pwsh
+        run: |
+          dotnet restore .\src\StarConfig.App\StarConfig.App.csproj
+          dotnet publish .\src\StarConfig.App\StarConfig.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true --no-restore -o .\capture\app
+
+      - name: Create representative profile
+        shell: pwsh
+        run: |
+          $profileDir = Join-Path $env:RUNNER_TEMP 'StarCitizen\LIVE\USER\Client\0\Controls\Mappings'
+          New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
+          $profile = Join-Path $profileDir 'review-keybinds.xml'
+          @'
+          <ActionMaps>
+            <ActionProfiles profileName="HOSAS Review">
+              <options type="keyboard" instance="1" Product="Keyboard" />
+              <options type="mouse" instance="1" Product="Mouse" />
+              <options type="joystick" instance="1" Product="VKBsim Gladiator EVO R {0200231D-0000-0000-0000-504944564944}" />
+              <options type="joystick" instance="2" Product="VKBsim Gladiator EVO L {0201231D-0000-0000-0000-504944564944}" />
+              <options type="joystick" instance="3" Product="VKB STECS Standard {0300231D-0000-0000-0000-504944564944}" />
+              <actionmap name="spaceship_movement">
+                <action name="v_strafe_longitudinal"><rebind input="js1_z" /></action>
+                <action name="v_strafe_lateral"><rebind input="js2_x" /></action>
+                <action name="v_pitch"><rebind input="js1_y" /></action>
+                <action name="v_yaw"><rebind input="js1_x" /></action>
+              </actionmap>
+              <actionmap name="spaceship_general">
+                <action name="v_operator_mode_cycle"><rebind input="js1_button8" /></action>
+                <action name="v_master_mode_cycle"><rebind input="js1_button9" /></action>
+              </actionmap>
+              <actionmap name="spaceship_scanning">
+                <action name="v_invoke_ping"><rebind input="js2_button28" /></action>
+                <action name="v_scan_trigger_scan"><rebind input="js2_button27" /></action>
+              </actionmap>
+              <actionmap name="vehicle_movement"><action name="vehicle_throttle_abs"><rebind input="js1_z" /></action></actionmap>
+              <actionmap name="player"><action name="moveforward"><rebind input="js1_z" /></action><action name="jump"><rebind input="kb1_space" /></action></actionmap>
+              <actionmap name="turret_movement"><action name="turret_elevation"><rebind input="js1_z" /></action></actionmap>
+              <actionmap name="spaceship_mining"><action name="v_mining_throttle"><rebind input="js3_z" /></action></actionmap>
+              <actionmap name="spaceship_salvage"><action name="v_salvage_beam_axis"><rebind input="js3_slider1" /></action></actionmap>
+            </ActionProfiles>
+          </ActionMaps>
+          '@ | Set-Content -Path $profile -Encoding utf8
+          $settingsDir = Join-Path $env:LOCALAPPDATA 'Starbind'
+          New-Item -ItemType Directory -Force -Path $settingsDir | Out-Null
+          @{ LastProfile=$profile; ProfileFolders=@($profileDir); DeviceRoleOverrides=@{}; ConfirmBeforeWrite=$true; CompletedGuideVersion='0.8.3' } |
+            ConvertTo-Json -Depth 5 | Set-Content (Join-Path $settingsDir 'settings-v5.json') -Encoding utf8
+
+      - name: Capture actual Windows UI
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class NativeCapture {
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+            [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdc, uint flags);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int command);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+            [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hWnd, int x, int y, int width, int height, bool repaint);
+          }
+          '@
+          $process = Start-Process (Resolve-Path '.\capture\app\Starbind.exe') -PassThru
+          $deadline = (Get-Date).AddSeconds(30)
+          do { Start-Sleep -Milliseconds 250; $process.Refresh() } while ($process.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline)
+          if ($process.MainWindowHandle -eq 0) { throw 'Starbind did not create a main window.' }
+          [NativeCapture]::ShowWindow($process.MainWindowHandle,1) | Out-Null
+          [NativeCapture]::MoveWindow($process.MainWindowHandle,0,0,1536,1024,$true) | Out-Null
+          [NativeCapture]::SetForegroundWindow($process.MainWindowHandle) | Out-Null
+          Start-Sleep -Seconds 6
+          $rect = New-Object NativeCapture+RECT
+          [NativeCapture]::GetWindowRect($process.MainWindowHandle,[ref]$rect) | Out-Null
+          $bitmap = New-Object System.Drawing.Bitmap ($rect.Right-$rect.Left), ($rect.Bottom-$rect.Top)
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $hdc = $graphics.GetHdc()
+          try { $ok = [NativeCapture]::PrintWindow($process.MainWindowHandle,$hdc,2) } finally { $graphics.ReleaseHdc($hdc); $graphics.Dispose() }
+          if (-not $ok) { throw 'PrintWindow failed.' }
+          New-Item -ItemType Directory -Force '.\capture\screenshots' | Out-Null
+          $bitmap.Save('.\capture\screenshots\starbind-v083.png',[System.Drawing.Imaging.ImageFormat]::Png)
+          $bitmap.Dispose()
+          Stop-Process -Id $process.Id -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Starbind-v0.8.3-ui
+          path: capture/screenshots/starbind-v083.png
+          if-no-files-found: error

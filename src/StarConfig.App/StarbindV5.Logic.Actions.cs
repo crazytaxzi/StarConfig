@@ -160,15 +160,15 @@ public sealed partial class StarbindV5Window
             check.Unchecked += StateCheckChanged;
             _stateChecks[context] = check;
             row.Children.Add(check);
-            var choices = state.Choices
-                .Select(action => new ActionChoice(action, $"{action.DisplayName} [{CorrectedBehavior(action)}]"))
+            var choices = CanonicalActions()
+                .Select(action => new ActionChoice(action, $"{action.DisplayName} — {action.Context} [{CorrectedBehavior(action)}]"))
                 .ToList();
             var picker = new ComboBox
             {
                 ItemsSource = choices,
                 SelectedItem = state.Action is null ? null : choices.FirstOrDefault(choice => SameAction(choice.Action, state.Action)),
                 Tag = state,
-                ToolTip = $"Choose the action for {context}. Use Quick Assign or drag-and-drop to map an action from any game state."
+                ToolTip = "Choose any action. Actions from another game state are assigned to their actual state automatically."
             };
             StyleCombo(picker);
             picker.SelectionChanged += StatePickerChanged;
@@ -198,7 +198,7 @@ public sealed partial class StarbindV5Window
         var current = CurrentAssignments(control).ToList();
         foreach (var context in ContextOrder.Where(context => _profile.Actions.Any(action => action.Context.Equals(context, StringComparison.OrdinalIgnoreCase))))
         {
-            var choices = UniqueActions(_profile.Actions.Where(action => action.Context.Equals(context, StringComparison.OrdinalIgnoreCase))).OrderBy(action => action.Category).ThenBy(action => action.DisplayName).ToList();
+            var choices = CanonicalActions();
             var existing = current.Where(action => action.Context.Equals(context, StringComparison.OrdinalIgnoreCase)).ToList();
             var selected = existing.Count == 0 ? null : choices.FirstOrDefault(choice => SameAction(choice, existing[0]));
             var state = new PlannedStateBinding
@@ -239,8 +239,26 @@ public sealed partial class StarbindV5Window
     private void StatePickerChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_suppressUi || sender is not ComboBox { Tag: PlannedStateBinding state } picker) return;
-        state.Action = (picker.SelectedItem as ActionChoice)?.Action;
-        state.Enabled = state.Action is not null;
+        var selected = (picker.SelectedItem as ActionChoice)?.Action;
+        if (selected is not null && !selected.Context.Equals(state.Context, StringComparison.OrdinalIgnoreCase))
+        {
+            var plan = _selectedControl is null ? null : GetOrCreatePlan(_selectedControl);
+            if (plan is not null && plan.States.TryGetValue(selected.Context, out var actualState))
+            {
+                actualState.Action = selected;
+                actualState.Enabled = true;
+                UpdateStateStatus(actualState);
+                plan.IsDirty = true;
+                MarkDirty();
+                SetStatus($"{selected.DisplayName} belongs to {selected.Context}; it was assigned there. Every mode chooser can browse the full catalog.");
+                BuildStateRows();
+                BuildWarnings();
+                BuildStateOverview();
+            }
+            return;
+        }
+        state.Action = selected;
+        state.Enabled = selected is not null;
         _suppressUi = true;
         if (_stateChecks.TryGetValue(state.Context, out var check)) check.IsChecked = state.Enabled;
         _suppressUi = false;

@@ -16,12 +16,19 @@ public sealed partial class StarbindV5Window
 
     private UIElement BuildApplicationShell()
     {
-        var root = new Grid();
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48) });
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(84) });
+        var root = new Grid
+        {
+            Background = new LinearGradientBrush(
+                Color.FromRgb(5, 11, 18),
+                Color.FromRgb(7, 20, 32),
+                new Point(0, 0),
+                new Point(1, 1))
+        };
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(60) });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(98) });
         root.RowDefinitions.Add(new RowDefinition());
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(238) });
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(52) });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(246) });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(54) });
         root.Children.Add(BuildTopBar());
         var devices = BuildDeviceBar();
         Grid.SetRow(devices, 1);
@@ -42,7 +49,7 @@ public sealed partial class StarbindV5Window
     {
         var bar = new Border { Background = Rail, BorderBrush = Border, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(14, 0, 14, 0) };
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
@@ -50,8 +57,11 @@ public sealed partial class StarbindV5Window
         bar.Child = grid;
 
         var compactBrand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        compactBrand.Children.Add(new TextBlock { Text = "✦", Foreground = Cyan, FontSize = 22, VerticalAlignment = VerticalAlignment.Center });
-        compactBrand.Children.Add(new TextBlock { Text = "  STARBIND", Foreground = Text, FontSize = 17, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
+        compactBrand.Children.Add(new TextBlock { Text = "✦", Foreground = Cyan, FontSize = 27, VerticalAlignment = VerticalAlignment.Center });
+        var brandWords = new StackPanel { Margin = new Thickness(9, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        brandWords.Children.Add(new TextBlock { Text = "STARBIND", Foreground = Text, FontSize = 18, FontWeight = FontWeights.Bold });
+        brandWords.Children.Add(new TextBlock { Text = "STAR CITIZEN CONTROL MAPPER", Foreground = Faint, FontSize = 7.5 });
+        compactBrand.Children.Add(brandWords);
         grid.Children.Add(compactBrand);
 
         var channel = HeaderStat("CHANNEL", _channelText);
@@ -87,7 +97,7 @@ public sealed partial class StarbindV5Window
 
     private UIElement BuildDeviceBar()
     {
-        var shell = new Border { Background = Bg, Padding = new Thickness(12, 6, 12, 6) };
+        var shell = new Border { Background = Brushes.Transparent, Padding = new Thickness(12, 8, 12, 9) };
         shell.Child = new ScrollViewer { Content = _deviceCards, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
         return shell;
     }
@@ -95,10 +105,10 @@ public sealed partial class StarbindV5Window
     private UIElement BuildMainWorkspace()
     {
         var grid = new Grid { Margin = new Thickness(12, 0, 12, 8) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(226) });
         grid.ColumnDefinitions.Add(new ColumnDefinition());
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(205) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(224) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(350) });
         grid.Children.Add(BuildControlPanel());
         var visual = BuildVisualPanel();
         visual.Margin = new Thickness(8, 0, 8, 0);
