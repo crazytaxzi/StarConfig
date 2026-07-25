@@ -76,6 +76,8 @@ jobs:
             [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int command);
             [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
             [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hWnd, int x, int y, int width, int height, bool repaint);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
           }
           '@
           $process = Start-Process (Resolve-Path '.\capture\app\Starbind.exe') -PassThru
@@ -86,6 +88,10 @@ jobs:
           [NativeCapture]::MoveWindow($process.MainWindowHandle,0,0,1536,1024,$true) | Out-Null
           [NativeCapture]::SetForegroundWindow($process.MainWindowHandle) | Out-Null
           Start-Sleep -Seconds 6
+          [NativeCapture]::SetCursorPos(625,140) | Out-Null
+          [NativeCapture]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+          [NativeCapture]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+          Start-Sleep -Seconds 3
           $rect = New-Object NativeCapture+RECT
           [NativeCapture]::GetWindowRect($process.MainWindowHandle,[ref]$rect) | Out-Null
           $bitmap = New-Object System.Drawing.Bitmap ($rect.Right-$rect.Left), ($rect.Bottom-$rect.Top)

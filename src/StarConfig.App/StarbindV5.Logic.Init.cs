@@ -110,7 +110,7 @@ public sealed partial class StarbindV5Window
     {
         _deviceCards.Children.Clear();
         var devices = CurrentDevices();
-        foreach (var device in devices.Where(device => device.IsConnected).OrderBy(device => DeviceOrder(device.Kind)).ThenBy(device => device.Instance))
+        foreach (var device in devices.OrderBy(device => DeviceOrder(device.Kind)).ThenBy(device => device.Instance))
         {
             var template = _hardware.Resolve(device, _settings);
             var selected = _selectedDevice is not null && SameDevice(_selectedDevice, device);
