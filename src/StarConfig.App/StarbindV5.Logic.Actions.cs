@@ -34,6 +34,17 @@ public sealed partial class StarbindV5Window
                 foreach (var action in categoryGroup.OrderBy(action => action.DisplayName))
                 {
                     var header = new DockPanel { LastChildFill = true };
+                    var dragHandle = new TextBlock
+                    {
+                        Text = "⋮⋮",
+                        Foreground = Cyan,
+                        FontSize = 12,
+                        Margin = new Thickness(0, 0, 6, 0),
+                        Cursor = System.Windows.Input.Cursors.SizeAll,
+                        ToolTip = "Drag this action onto a physical control"
+                    };
+                    DockPanel.SetDock(dragHandle, Dock.Left);
+                    header.Children.Add(dragHandle);
                     var behavior = new Border
                     {
                         Background = BehaviorBrush(action.Behavior),
@@ -47,7 +58,15 @@ public sealed partial class StarbindV5Window
                     DockPanel.SetDock(behavior, Dock.Right);
                     header.Children.Add(behavior);
                     header.Children.Add(new TextBlock { Text = action.DisplayName, TextTrimming = TextTrimming.CharacterEllipsis });
-                    categoryNode.Items.Add(new TreeViewItem { Header = header, Tag = action, Foreground = Text, Padding = new Thickness(2) });
+                    categoryNode.Items.Add(new TreeViewItem
+                    {
+                        Header = header,
+                        Tag = action,
+                        Foreground = Text,
+                        Padding = new Thickness(2),
+                        Cursor = System.Windows.Input.Cursors.Hand,
+                        ToolTip = $"Drag {action.DisplayName} onto a physical control, or double-click to assign it to the selected control."
+                    });
                 }
                 categoryNode.IsExpanded = !string.IsNullOrWhiteSpace(term) || categoryGroup.Key == "Movement";
                 contextNode.Items.Add(categoryNode);

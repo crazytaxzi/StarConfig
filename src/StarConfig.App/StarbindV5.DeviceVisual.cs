@@ -120,6 +120,7 @@ public sealed partial class StarbindV5Window
             Padding = new Thickness(8, 4, 8, 4),
             Cursor = System.Windows.Input.Cursors.Hand,
             Tag = control,
+            AllowDrop = true,
             ToolTip = definition.Description ?? control.DisplayName,
             HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
@@ -128,6 +129,8 @@ public sealed partial class StarbindV5Window
         if (assignment is not null) words.Children.Add(new TextBlock { Text = assignment.DisplayName, Foreground = selected ? Cyan : Muted, FontSize = 8.5, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0) });
         label.Content = words;
         label.Click += (_, _) => SelectControl(control);
+        label.PreviewDragOver += MappingTargetDragOver;
+        label.Drop += MappingTargetDrop;
         Canvas.SetLeft(label, left);
         Canvas.SetTop(label, top);
         canvas.Children.Add(label);
