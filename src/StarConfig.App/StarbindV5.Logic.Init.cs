@@ -110,17 +110,17 @@ public sealed partial class StarbindV5Window
     {
         _deviceCards.Children.Clear();
         var devices = CurrentDevices();
-        foreach (var device in devices.Where(device => device.IsConnected).OrderBy(device => DeviceOrder(device.Kind)).ThenBy(device => device.Instance))
+        foreach (var device in devices.OrderBy(device => DeviceOrder(device.Kind)).ThenBy(device => device.Instance))
         {
             var template = _hardware.Resolve(device, _settings);
             var selected = _selectedDevice is not null && SameDevice(_selectedDevice, device);
             var card = new Button
             {
-                Width = 226,
-                Height = 64,
+                Width = 238,
+                Height = 78,
                 Margin = new Thickness(0, 0, 8, 0),
                 Padding = new Thickness(8),
-                Background = selected ? BlueDim : Panel2,
+                Background = selected ? BlueDim : Paint("#0C1824"),
                 BorderBrush = selected ? Cyan : Border,
                 BorderThickness = new Thickness(selected ? 2 : 1),
                 Foreground = Text,

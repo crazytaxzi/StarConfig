@@ -14,6 +14,44 @@ public sealed partial class StarbindV5Window
         const string xaml = """
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style TargetType="Button">
+    <Setter Property="Foreground" Value="#F4F7FB"/>
+    <Setter Property="Background" Value="#101E2B"/>
+    <Setter Property="BorderBrush" Value="#31536E"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Padding" Value="8,5"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="ButtonChrome"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="2"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              RecognizesAccessKey="True"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="#55C7FF"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.78"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="#168DFF"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.45"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
   <Style x:Key="StarbindComboItem" TargetType="ComboBoxItem">
     <Setter Property="Foreground" Value="#F4F7FB"/>
     <Setter Property="Background" Value="#0D131A"/>
@@ -141,10 +179,14 @@ public sealed partial class StarbindV5Window
 
     private static Border Card() => new()
     {
-        Background = Panel,
+        Background = new LinearGradientBrush(
+            Color.FromRgb(12, 25, 37),
+            Color.FromRgb(8, 18, 28),
+            new Point(0, 0),
+            new Point(1, 1)),
         BorderBrush = Border,
         BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(6)
+        CornerRadius = new CornerRadius(3)
     };
 
     private static TextBlock PanelTitle(string text) => new()
@@ -152,7 +194,7 @@ public sealed partial class StarbindV5Window
         Text = text,
         FontSize = 11,
         FontWeight = FontWeights.Bold,
-        Foreground = Text
+        Foreground = Cyan
     };
 
     private static TextBlock SmallLabel(string text, Thickness margin) => new()
