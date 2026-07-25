@@ -181,7 +181,7 @@ public sealed class ProfileManagerWindow : Window
         if (!StarbindV5SettingsStore.IsUsableProfile(dialog.FileName))
         {
             MessageBox.Show(
-                "That file is not an exported Star Citizen control profile.\n\nChoose a layout_*_exported.xml file containing ActionProfiles and action maps.",
+                "That XML does not contain recognizable Star Citizen keybind data.\n\nThe filename does not matter. The file must contain action maps, actions, and rebind inputs.",
                 "Starbind",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -477,14 +477,14 @@ public sealed class StarbindHelpWindow : Window
     {
         var stack = new StackPanel { Margin = new Thickness(16) };
         stack.Children.Add(new TextBlock { Text = _firstRun ? "WELCOME TO STARBIND" : "STARBIND QUICK GUIDE", Foreground = StarbindV5Window.Cyan, FontWeight = FontWeights.Bold, FontSize = 16 });
-        if (_firstRun) stack.Children.Add(new TextBlock { Text = "Five small steps take you from an exported profile to a safely saved control map. Starbind will never apply related suggestions unless you approve them.", Foreground = StarbindV5Window.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) });
+        if (_firstRun) stack.Children.Add(new TextBlock { Text = "Five small steps take you from a Star Citizen keybind file to a safely saved control map. Starbind will never apply related suggestions unless you approve them.", Foreground = StarbindV5Window.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) });
         stack.Children.Add(Section("1. Select a physical device", "Device cards use the product names stored in your Star Citizen profile. Choose a card, a named control in the tree, a labeled hotspot, or Listen for Input."));
         stack.Children.Add(Section("2. Choose the control's intent", "Pick a primary action. Starbind suggests actions with the same intent and the same behavior type in other game states. Axis, Toggle, Cycle, Hold and Direct actions remain separate."));
         stack.Children.Add(Section("3. Review game states", "Use Edit State Bindings to keep all suggested assignments or choose exactly which states should retain the control."));
         stack.Children.Add(Section("4. Resolve conflicts", "Conflicts & Warnings shows duplicated and unrelated assignments. Resolve All lets you choose one action to keep for every duplicate input group."));
         stack.Children.Add(Section("5. Save safely", "Validate, back up, then save. Every write creates a timestamped backup and validates the new XML before it replaces the original."));
         stack.Children.Add(Section("Axis tuning", "Deadzone and response curve are written to the profile's deviceoptions entry. Live Input Test shows hardware input before you commit changes."));
-        stack.Children.Add(new TextBlock { Text = "Starbind edits exported layout_*_exported.xml profiles. Keep the game's own export as your source profile and retain the Starbind Backups folder.", Foreground = StarbindV5Window.Amber, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 18, 0, 0) });
+        stack.Children.Add(new TextBlock { Text = "Starbind recognizes Star Citizen keybind XML by its contents, not its filename. Keep an original copy and retain the Starbind Backups folder.", Foreground = StarbindV5Window.Amber, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 18, 0, 0) });
         var close = StarbindV5Window.DialogButton(_firstRun ? "START MAPPING" : "CLOSE", _firstRun ? StarbindV5Window.BlueDim : StarbindV5Window.Panel2);
         close.HorizontalAlignment = HorizontalAlignment.Right;
         close.Margin = new Thickness(0, 18, 0, 0);

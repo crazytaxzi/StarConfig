@@ -4,7 +4,7 @@ Starbind is a native Windows control-profile editor for Star Citizen. It is buil
 
 ## The simple workflow
 
-1. Open an exported `layout_*_exported.xml` profile.
+1. Open a Star Citizen keybind XML file. Its filename does not matter.
 2. Choose a connected keyboard, mouse, gamepad, stick, throttle, or pedal set.
 3. Click a control or use **Listen for Input** and press it physically.
 4. Search for an action, then double-click or drag it onto the control.
@@ -15,7 +15,7 @@ Related actions are suggestions only. Starbind never silently enables another bi
 
 ## What it does
 
-- Opens exported `layout_*_exported.xml` profiles.
+- Recognizes Star Citizen keybind XML by its action-map contents, regardless of filename.
 - Reads exact keyboard, gamepad, joystick, throttle, and pedal product names from the profile.
 - Selects or listens for a physical key, button, hat, or axis.
 - Keeps connected physical devices visible and hides disconnected devices from the main device strip.
@@ -34,6 +34,6 @@ Public users download `Starbind-Setup.exe` from GitHub Releases. The source tree
 
 ## Safety
 
-Starbind edits exported Star Citizen control profiles. Every write creates a copy in a `Starbind Backups` folder beside the profile before the original file is replaced.
+Starbind edits recognized Star Citizen keybind XML. Every write creates a copy in a `Starbind Backups` folder beside the profile before the original file is replaced.
 
 Unsaved work is protected when switching profiles or closing the application. The replacement XML is parsed successfully before it replaces the original profile.

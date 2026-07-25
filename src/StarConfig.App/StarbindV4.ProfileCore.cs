@@ -11,8 +11,8 @@ public sealed partial class StarbindProfileService
     public StarbindProfile Load(string filePath, IReadOnlyList<InputDevice> detectedDevices)
     {
         var document = XDocument.Load(filePath, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
-        var profileElement = document.Descendants().FirstOrDefault(x => x.Name.LocalName.Equals("ActionProfiles", StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidDataException("This is not an exported Star Citizen control layout. Export a control profile in game, then choose the resulting layout_*_exported.xml file.");
+        var profileElement = StarbindProfileXml.FindKeybindContainer(document)
+            ?? throw new InvalidDataException("This XML is not a Star Citizen keybind file. It must contain action maps with actions and rebind inputs.");
 
         var profileName = (string?)profileElement.Attribute("profileName") ?? Path.GetFileNameWithoutExtension(filePath);
         var devices = ParseDevices(profileElement, detectedDevices);
@@ -42,7 +42,8 @@ public sealed partial class StarbindProfileService
         File.Copy(profile.FilePath, backupPath, false);
 
         var document = XDocument.Load(profile.FilePath, LoadOptions.PreserveWhitespace);
-        var profileElement = document.Descendants().First(x => x.Name.LocalName.Equals("ActionProfiles", StringComparison.OrdinalIgnoreCase));
+        var profileElement = StarbindProfileXml.FindKeybindContainer(document)
+            ?? throw new InvalidDataException("This XML no longer contains Star Citizen keybind actions.");
 
         var additions = mutations.Where(m => m.Kind == BindingMutationKind.AddInput).ToList();
         foreach (var removalGroup in mutations.Where(m => m.Kind == BindingMutationKind.RemoveInput).GroupBy(m => (m.Context, m.Input), new ContextInputComparer()))

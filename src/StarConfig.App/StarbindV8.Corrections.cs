@@ -11,6 +11,10 @@ public sealed partial class StarbindV5Window
     private readonly HashSet<string> _assistantAcknowledgedInputs = new(StringComparer.OrdinalIgnoreCase);
     private Point _actionDragStart;
     private StarbindAction? _draggedAction;
+    private Control? _activeDropTarget;
+    private Brush? _dropTargetBorder;
+    private Thickness _dropTargetBorderThickness;
+    private Brush? _dropTargetBackground;
     private bool _v8CorrectionsInstalled;
 
     private void InstallV8Corrections()
@@ -29,7 +33,9 @@ public sealed partial class StarbindV5Window
         _deviceCanvasHost.Drop += MappingTargetDrop;
         _controlTree.AllowDrop = true;
         _controlTree.PreviewDragOver += MappingTargetDragOver;
+        _controlTree.PreviewDragLeave += MappingTargetDragLeave;
         _controlTree.Drop += MappingTargetDrop;
+        _deviceCanvasHost.PreviewDragLeave += MappingTargetDragLeave;
 
         _primaryActionPicker.DropDownOpened += (_, _) => RefreshPrimaryActionChoices();
         _primaryActionPicker.SelectionChanged += (_, _) =>
@@ -141,22 +147,36 @@ public sealed partial class StarbindV5Window
 
         var action = _draggedAction;
         _draggedAction = null;
+        SelectAction(action);
+        SetStatus($"Dragging {action.DisplayName}. Drop it on a labeled physical control.");
         DragDrop.DoDragDrop(_actionTree, new DataObject(typeof(StarbindAction), action), DragDropEffects.Copy);
+        ClearDropTarget();
     }
 
     private void MappingTargetDragOver(object sender, DragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(typeof(StarbindAction)) ? DragDropEffects.Copy : DragDropEffects.None;
+        var target = FindTaggedAncestor<StarbindControl>(e.OriginalSource as DependencyObject);
+        var valid = e.Data.GetDataPresent(typeof(StarbindAction)) && target is not null;
+        e.Effects = valid ? DragDropEffects.Copy : DragDropEffects.None;
+        if (valid) HighlightDropTarget(e.OriginalSource as DependencyObject);
+        else ClearDropTarget();
         e.Handled = true;
+    }
+
+    private void MappingTargetDragLeave(object sender, DragEventArgs e)
+    {
+        if (e.OriginalSource == sender) ClearDropTarget();
     }
 
     private void MappingTargetDrop(object sender, DragEventArgs e)
     {
         if (e.Data.GetData(typeof(StarbindAction)) is not StarbindAction action) return;
-        var control = FindTaggedAncestor<StarbindControl>(e.OriginalSource as DependencyObject) ?? _selectedControl;
+        var control = FindTaggedAncestor<StarbindControl>(e.OriginalSource as DependencyObject);
+        ClearDropTarget();
         if (control is null)
         {
-            SetStatus("Choose a physical control, then drag the action onto it.");
+            SetStatus("Drop the action directly on a labeled button, key, axis, or control-tree row.");
+            e.Handled = true;
             return;
         }
 
@@ -186,6 +206,42 @@ public sealed partial class StarbindV5Window
         BuildDeviceVisual();
         SetStatus($"Assigned {action.DisplayName} to {control.DisplayName} in {action.Context}. Dragging maps only the action you chose; it does not add automatic companion binds.");
         e.Handled = true;
+    }
+
+    private void HighlightDropTarget(DependencyObject? source)
+    {
+        var target = FindControlTarget(source);
+        if (target is null || ReferenceEquals(target, _activeDropTarget)) return;
+        ClearDropTarget();
+        _activeDropTarget = target;
+        _dropTargetBorder = target.BorderBrush;
+        _dropTargetBorderThickness = target.BorderThickness;
+        _dropTargetBackground = target.Background;
+        target.BorderBrush = Blue;
+        target.BorderThickness = new Thickness(2);
+        target.Background = BlueDim;
+    }
+
+    private void ClearDropTarget()
+    {
+        if (_activeDropTarget is null) return;
+        _activeDropTarget.BorderBrush = _dropTargetBorder;
+        _activeDropTarget.BorderThickness = _dropTargetBorderThickness;
+        _activeDropTarget.Background = _dropTargetBackground;
+        _activeDropTarget = null;
+    }
+
+    private static Control? FindControlTarget(DependencyObject? source)
+    {
+        var current = source;
+        while (current is not null)
+        {
+            if (current is Control { Tag: StarbindControl } control) return control;
+            current = current is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(current)
+                : LogicalTreeHelper.GetParent(current);
+        }
+        return null;
     }
 
     private static T? FindTaggedAncestor<T>(DependencyObject? source) where T : class

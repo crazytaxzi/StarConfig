@@ -46,22 +46,31 @@ var xml = """
 
 var tempRoot = Path.Combine(Path.GetTempPath(), "StarbindSmoke-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(tempRoot);
-var file = Path.Combine(tempRoot, "layout_smoke_exported.xml");
+var file = Path.Combine(tempRoot, "my controls backup.xml");
+var wrapperlessFile = Path.Combine(tempRoot, "custom-keybinds.xml");
 var unrelatedXml = Path.Combine(tempRoot, "actionmaps.xml");
 File.WriteAllText(file, xml);
+var wrapperlessDocument = XDocument.Parse(xml);
+var wrapper = wrapperlessDocument.Descendants().Single(element => element.Name.LocalName == "ActionProfiles");
+wrapper.ReplaceWith(wrapper.Nodes());
+wrapperlessDocument.Save(wrapperlessFile);
 File.WriteAllText(unrelatedXml, "<not-a-profile><actionmaps /></not-a-profile>");
 
 try
 {
-    Require(StarbindV5SettingsStore.IsUsableProfile(file), "A valid exported profile was rejected by discovery validation.");
+    Require(StarbindV5SettingsStore.IsUsableProfile(file), "A valid keybind file with an arbitrary filename was rejected.");
+    Require(StarbindV5SettingsStore.IsUsableProfile(wrapperlessFile), "A valid keybind file without the ActionProfiles wrapper was rejected.");
     Require(!StarbindV5SettingsStore.IsUsableProfile(unrelatedXml), "Unrelated actionmaps.xml was incorrectly treated as an exported profile.");
     var discovered = new StarbindV5SettingsStore().DiscoverProfiles(new StarbindV5Settings { ProfileFolders = [tempRoot] });
     Require(discovered.Contains(file, StringComparer.OrdinalIgnoreCase), "Valid exported profile was not discovered.");
+    Require(discovered.Contains(wrapperlessFile, StringComparer.OrdinalIgnoreCase), "Wrapperless keybind XML was not discovered.");
     Require(!discovered.Contains(unrelatedXml, StringComparer.OrdinalIgnoreCase), "Unrelated XML leaked into the profile picker.");
 
     var service = new StarbindProfileService();
     var detected = new[] { new InputDevice(1, "Microsoft PC-joystick driver", 32, 6), new InputDevice(2, "Microsoft PC-joystick driver", 32, 6) };
     var profile = service.Load(file, detected);
+    var wrapperlessProfile = service.Load(wrapperlessFile, detected);
+    Require(wrapperlessProfile.Actions.Any(action => action.ActionName == "jump"), "Wrapperless keybind actions were not parsed.");
     Require(profile.ProfileName == "HOSAS Test", "Profile name was not parsed.");
     Require(profile.Devices.Any(x => x.Instance == 1 && x.ProductName.Contains("Gladiator EVO R")), "Right VKB name was not parsed from profile options.");
     Require(profile.Devices.Any(x => x.Instance == 2 && x.ProductName.Contains("Gladiator EVO L")), "Left VKB name was not parsed from profile options.");

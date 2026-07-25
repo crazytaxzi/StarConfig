@@ -80,9 +80,7 @@ public sealed class StarbindV5SettingsStore
             var info = new FileInfo(filePath);
             if (info.Length < 80) return false;
             var document = XDocument.Load(filePath, LoadOptions.None);
-            var hasProfile = document.Descendants().Any(element => element.Name.LocalName.Equals("ActionProfiles", StringComparison.OrdinalIgnoreCase));
-            var hasActionMap = document.Descendants().Any(element => element.Name.LocalName.Equals("actionmap", StringComparison.OrdinalIgnoreCase));
-            return hasProfile && hasActionMap;
+            return StarbindProfileXml.FindKeybindContainer(document) is not null;
         }
         catch
         {

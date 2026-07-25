@@ -16,8 +16,8 @@ public sealed partial class StarbindProfileService
 
         var backupPath = CreateBackup(profile.FilePath);
         var document = XDocument.Load(profile.FilePath, LoadOptions.PreserveWhitespace);
-        var profileElement = document.Descendants().FirstOrDefault(element => element.Name.LocalName.Equals("ActionProfiles", StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidDataException("This XML does not contain a Star Citizen ActionProfiles section.");
+        var profileElement = StarbindProfileXml.FindKeybindContainer(document)
+            ?? throw new InvalidDataException("This XML does not contain Star Citizen action maps with rebind inputs.");
 
         foreach (var plan in plans)
         {
@@ -45,8 +45,8 @@ public sealed partial class StarbindProfileService
         if (groups.Count == 0) throw new InvalidOperationException("No conflict resolutions were selected.");
         var backupPath = CreateBackup(profile.FilePath);
         var document = XDocument.Load(profile.FilePath, LoadOptions.PreserveWhitespace);
-        var profileElement = document.Descendants().FirstOrDefault(element => element.Name.LocalName.Equals("ActionProfiles", StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidDataException("This XML does not contain a Star Citizen ActionProfiles section.");
+        var profileElement = StarbindProfileXml.FindKeybindContainer(document)
+            ?? throw new InvalidDataException("This XML does not contain Star Citizen action maps with rebind inputs.");
 
         foreach (var resolution in groups)
         {
