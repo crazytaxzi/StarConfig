@@ -19,7 +19,7 @@ public sealed partial class StarbindV5Window
         {
             BuildDeviceCards();
             BuildDevicePicker();
-            SetStatus("Open an exported Star Citizen layout XML profile to begin.");
+            SetStatus("Open a Star Citizen keybind XML file to begin.");
         }
         _settingsStore.Save(_settings);
         if (!string.Equals(_settings.CompletedGuideVersion, GuideVersion, StringComparison.OrdinalIgnoreCase))
