@@ -242,10 +242,41 @@ internal static class StarbindKeyboardCatalog
     }
 }
 
-public static class StarbindDeviceArtworkV8
+internal static class StarbindDeviceArtworkV8
 {
     public static FrameworkElement Build(HardwareTemplate template, StarbindDevice device, double width, double height, Brush fill, Brush stroke, Brush accent, Brush muted)
     {
+        var productImage = StarbindProductArtwork.Load(template.Id);
+        if (productImage is not null)
+        {
+            var grid = new Grid { Width = width, Height = height, Background = Brushes.Transparent };
+            var image = new Image
+            {
+                Source = productImage,
+                Stretch = Stretch.Uniform,
+                Margin = new Thickness(width * .025, height * .02, width * .025, height * .075)
+            };
+            if (template.Id == "vkb-gladiator"
+                && (device.ProductName.Contains(" EVO L", StringComparison.OrdinalIgnoreCase)
+                    || device.ProductName.Contains("LEFT", StringComparison.OrdinalIgnoreCase)))
+            {
+                image.RenderTransformOrigin = new Point(.5, .5);
+                image.RenderTransform = new ScaleTransform(-1, 1);
+            }
+            grid.Children.Add(image);
+            grid.Children.Add(new TextBlock
+            {
+                Text = template.DisplayName.ToUpperInvariant(),
+                Foreground = muted,
+                FontSize = Math.Max(8, Math.Min(12, width / 35)),
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(4, 0, 4, height * .015)
+            });
+            return grid;
+        }
+
         var canvas = new Canvas { Width = width, Height = height, Background = Brushes.Transparent };
         switch (template.Id)
         {
