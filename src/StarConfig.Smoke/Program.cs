@@ -151,11 +151,25 @@ try
     Require(namedControls.Any(x => x.Input == "js1_button3" && x.DisplayName == "Weapon 1"), "Named Weapon 1 control was not created.");
     Require(rightTemplate.Controls.Any(x => x.Group == "Encoders"), "Encoder options are missing from the VKB template.");
     Require(rightTemplate.Controls.Any(x => x.Group == "System Controls"), "System Controls are missing from the VKB template.");
-    foreach (var artworkId in new[] { "vkb-gladiator", "vkb-stecs", "logitech-rudder", "t16000", "virpil-stick" })
+    // WPF elements can only be created on an STA thread.
+    Exception? artworkError = null;
+    var artworkThread = new Thread(() =>
     {
-        var artwork = StarbindProductArtwork.Load(artworkId);
-        Require(artwork is not null && artwork.PixelWidth > 0 && artwork.PixelHeight > 0, $"Product artwork '{artworkId}' was not embedded or could not be decoded.");
-    }
+        try
+        {
+            foreach (var artworkId in new[] { "vkb-gladiator", "vkb-stecs", "logitech-rudder", "t16000", "virpil-stick" })
+            {
+                var brush = System.Windows.Media.Brushes.Gray;
+                var artwork = StarbindDeviceArtworkV8.Build(rightTemplate with { Id = artworkId }, rightStick, 420, 475, brush, brush, brush, brush);
+                Require(artwork is System.Windows.Controls.Canvas canvas && canvas.Children.Count > 3, $"Device artwork '{artworkId}' was not drawn.");
+            }
+        }
+        catch (Exception exception) { artworkError = exception; }
+    });
+    artworkThread.SetApartmentState(ApartmentState.STA);
+    artworkThread.Start();
+    artworkThread.Join();
+    if (artworkError is not null) throw new InvalidOperationException("Device artwork could not be drawn.", artworkError);
 
     var atc = profile.Actions.Single(x => x.ActionName == "v_atc_loading_area_request");
     service.SaveAssignments(profile,

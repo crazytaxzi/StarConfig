@@ -2,7 +2,7 @@
 
 The design for a ground-up rebuild of Starbind, for the average Star Citizen player. This is a clickable preview, not the finished app. It doesn't touch any game files, and nothing here has been tried on real hardware or saved into the game.
 
-The current app in `src/` is unchanged.
+The current app in `src/` works as before, except that it now draws its controllers instead of showing makers' photos.
 
 ## Try it
 

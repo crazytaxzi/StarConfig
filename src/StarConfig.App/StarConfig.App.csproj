@@ -21,6 +21,5 @@
   <ItemGroup>
     <Using Include="System.Windows.Controls.Primitives" />
     <Resource Include="Assets\joystick.jpg" />
-    <Resource Include="Assets\Devices\*.png" />
   </ItemGroup>
 </Project>
