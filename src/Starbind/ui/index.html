@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Starbind</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="app.css"></head>
+<body>
+<header id="top">
+ <button id="logo" title="Start over">Starbind</button>
+ <nav id="places" aria-label="Where you are in the game"></nav>
+ <div id="right"><button id="gearbtn" class="quiet"></button><button id="undo" class="quiet" disabled>Undo</button><button id="save" class="go">Save to game</button></div>
+</header>
+<main id="main">
+ <section id="stage" aria-label="Your controller"><div id="room"><div id="dev"></div></div><svg id="wires" aria-hidden="true"></svg><div id="calls"></div><div id="hint"></div><div id="parts"></div></section>
+ <aside id="panel" aria-live="polite"></aside>
+</main>
+<section id="start"></section>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script src="geo.js"></script><script src="links.js"></script><script src="data.js"></script><script src="more.js"></script><script src="engine.js"></script><script src="app.js"></script>
+</body></html>

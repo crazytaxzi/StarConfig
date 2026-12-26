@@ -1,39 +1,37 @@
 # Starbind
 
-Starbind is a native Windows control-profile editor for Star Citizen. It is built around the controls on your desk—not raw XML action names.
+A controls editor for Star Citizen, for people who would rather play than read a list of 700 actions.
 
-## The simple workflow
+1. **Starbind shows what's plugged in**, with a picture of each controller.
+2. **Pick a starting layout**, or keep the controls you have.
+3. **Click a button in the picture, or press the real one**, and choose what it should do in plain words.
+4. **Save to game.** Your old controls are copied first, and you can go back to any of them.
 
-1. Open a Star Citizen keybind XML file. Its filename does not matter.
-2. Choose a connected keyboard, mouse, gamepad, stick, throttle, or pedal set.
-3. Click a control or use **Listen for Input** and press it physically.
-4. Search for an action, then double-click or drag it onto the control.
-5. Review optional related actions for other game states.
-6. Save safely, then open the RSI Launcher.
+## What it does for you
 
-Related actions are suggestions only. Starbind never silently enables another binding, and it keeps distinct behaviors such as Axis, Toggle, Cycle, Hold, and Direct separate.
+- Reads the list of controls from your own copy of the game, so it matches the patch you have.
+- Covers flying, on foot, driving, mining, turrets, salvage and floating, and warns you when a button is taken.
+- Learns the button numbers of sticks it doesn't know by asking you to press each one, once.
+- Changes only what you changed. Everything else in the game's file stays as it was.
 
-## What it does
+Star Citizen writes over its controls file when it closes, so Starbind asks you to close the game before saving.
 
-- Recognizes Star Citizen keybind XML by its action-map contents, regardless of filename.
-- Reads exact keyboard, gamepad, joystick, throttle, and pedal product names from the profile.
-- Selects or listens for a physical key, button, hat, or axis.
-- Keeps connected physical devices visible and hides disconnected devices from the main device strip.
-- Shows every action assigned to that control across Flight, Vehicle, On Foot, EVA, Turret, Mining, Salvage, and General contexts.
-- Suggests equivalent actions across states while keeping Axis, Toggle, Cycle, Hold, and Direct behaviors distinct.
-- Supports quick assignment, searchable double-click assignment, and drag-and-drop onto viewer controls.
-- Preserves multiple rebinds and attributes such as `multiTap`.
-- Detects duplicate or unrelated assignments.
-- Reads and writes device deadzones.
-- Creates a timestamped backup and validates the XML before replacing the profile.
-- Installs as a self-contained Windows application with no separate .NET runtime required.
+## Install
 
-## Distribution
+Get `Starbind-Setup.exe` from [Releases](https://github.com/crazytaxzi/StarConfig/releases). It needs Windows 10 or 11.
 
-Public users download `Starbind-Setup.exe` from GitHub Releases. The source tree and build files are not required after installation.
+## For developers
 
-## Safety
+| Folder | What's in it |
+|---|---|
+| `src/Starbind` | The Windows app. `ui/` holds the screens. |
+| `src/Starbind.Core` | Reading the game's archive, and reading and saving its keybind file |
+| `src/Starbind.Tests` | `dotnet run` checks the file handling. `node screens.js` checks every controller and layout. |
+| `src/Starbind.Setup` | The installer |
+| `docs` | Where the hardware facts and photos come from |
 
-Starbind edits recognized Star Citizen keybind XML. Every write creates a copy in a `Starbind Backups` folder beside the profile before the original file is replaced.
+Build with the .NET 10 SDK: `dotnet publish src/Starbind -c Release`. Open `src/Starbind/ui/index.html` in a browser to see the screens with sample gear.
 
-Unsaved work is protected when switching profiles or closing the application. The replacement XML is parsed successfully before it replaces the original profile.
+After a game patch, run `node src/Starbind.Tests/screens.js "%LocalAppData%\Starbind\actions-….json"` to see which names changed.
+
+Starbind is a fan project. It isn't made or endorsed by Cloud Imperium Games or any controller maker.
