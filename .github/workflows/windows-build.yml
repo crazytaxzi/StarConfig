@@ -6,114 +6,75 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      release:
+        description: Also make a draft release for the version in Directory.Build.props
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: windows-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Setup .NET 8
-        uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
-      - name: Restore solution
-        run: dotnet restore StarConfig.sln
+      - name: Check the keybind file and game reading
+        run: dotnet run --project src/Starbind.Tests -c Release
 
-      - name: Build solution
-        id: compile
-        continue-on-error: true
+      - name: Check every controller and starting layout
+        run: node src/Starbind.Tests/screens.js
+
+      - name: Build Starbind
+        run: dotnet publish src/Starbind -c Release -o artifacts/Starbind
+
+      - name: Open the real window on a pretend game
         shell: pwsh
         run: |
-          dotnet build StarConfig.sln -c Release --no-restore -v:minimal 2>&1 | Tee-Object -FilePath compiler-output.txt
-          exit $LASTEXITCODE
+          dotnet run --project src/Starbind.Tests -c Release -- --make-game 'C:\Program Files\Roberts Space Industries\StarCitizen\LIVE'
+          $p = Start-Process artifacts/Starbind/Starbind.exe -ArgumentList '--check', "$pwd\artifacts\first-screen.png" -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'Starbind never finished opening.' }
+          Get-Content "$env:LOCALAPPDATA\Starbind\log.txt" -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Starbind did not open properly (code $($p.ExitCode))." }
 
-      - name: Upload compiler diagnostics
-        if: steps.compile.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          Compress-Archive -Path artifacts/Starbind/* -DestinationPath src/Starbind.Setup/Payload.zip -Force
+          dotnet publish src/Starbind.Setup -c Release -o artifacts/Setup
+          if ((Get-Item artifacts/Setup/Starbind-Setup.exe).Length -lt (Get-Item src/Starbind.Setup/Payload.zip).Length) { throw 'The installer does not contain Starbind.' }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: Starbind-compiler-errors
-          path: compiler-output.txt
-          if-no-files-found: error
-
-      - name: Stop after compiler failure
-        if: steps.compile.outcome == 'failure'
-        shell: pwsh
-        run: exit 1
-
-      - name: Run Star Citizen profile, hardware and workspace regression tests
-        id: regression
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          dotnet run --project .\src\StarConfig.Smoke\StarConfig.Smoke.csproj -c Release 2>&1 | Tee-Object -FilePath regression-output.txt
-          exit $LASTEXITCODE
-
-      - name: Upload regression diagnostics
-        if: steps.regression.outcome == 'failure'
-        uses: actions/upload-artifact@v4
-        with:
-          name: Starbind-regression-errors
-          path: regression-output.txt
-          if-no-files-found: error
-
-      - name: Stop after regression failure
-        if: steps.regression.outcome == 'failure'
-        shell: pwsh
-        run: exit 1
-
-      - name: Publish Starbind portable application
-        run: dotnet publish .\src\StarConfig.App\StarConfig.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true --no-restore -o .\artifacts\Starbind
-
-      - name: Verify portable executable
-        shell: pwsh
-        run: |
-          if (-not (Test-Path '.\artifacts\Starbind\Starbind.exe')) { throw 'Starbind.exe was not produced.' }
-          Get-Item '.\artifacts\Starbind\Starbind.exe' | Format-List FullName,Length,LastWriteTime
-
-      - name: Launch-test the real desktop application
-        shell: pwsh
-        run: |
-          $process = Start-Process '.\artifacts\Starbind\Starbind.exe' -PassThru
-          Start-Sleep -Seconds 6
-          if ($process.HasExited) {
-            throw "Starbind exited during startup with code $($process.ExitCode)."
-          }
-          Stop-Process -Id $process.Id -Force
-
-      - name: Create installer payload
-        shell: pwsh
-        run: |
-          $payload = '.\src\StarConfig.Installer\Payload.zip'
-          if (Test-Path $payload) { Remove-Item $payload -Force }
-          Compress-Archive -Path '.\artifacts\Starbind\*' -DestinationPath $payload -CompressionLevel Optimal
-          if (-not (Test-Path $payload)) { throw 'Payload.zip was not produced.' }
-
-      - name: Restore installer
-        run: dotnet restore .\src\StarConfig.Installer\StarConfig.Installer.csproj
-
-      - name: Publish Starbind installer
-        run: dotnet publish .\src\StarConfig.Installer\StarConfig.Installer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true --no-restore -o .\artifacts\Installer
-
-      - name: Verify installer executable
-        shell: pwsh
-        run: |
-          if (-not (Test-Path '.\artifacts\Installer\Starbind-Setup.exe')) { throw 'Starbind-Setup.exe was not produced.' }
-          Get-Item '.\artifacts\Installer\Starbind-Setup.exe' | Format-List FullName,Length,LastWriteTime
-
-      - name: Upload portable application
-        uses: actions/upload-artifact@v4
-        with:
-          name: Starbind-portable
-          path: artifacts/Starbind
-          if-no-files-found: error
-
-      - name: Upload installer
-        uses: actions/upload-artifact@v4
+          name: first-screen
+          path: artifacts/first-screen.png
+      - uses: actions/upload-artifact@v4
         with:
           name: Starbind-Setup
-          path: artifacts/Installer/Starbind-Setup.exe
+          path: artifacts/Setup/Starbind-Setup.exe
           if-no-files-found: error
+
+  # Only when asked for by hand. It stays a draft until someone publishes it.
+  release:
+    if: inputs.release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: Starbind-Setup
+      - run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          sha256sum Starbind-Setup.exe > Starbind-Setup.exe.sha256.txt
+          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Starbind $version" --generate-notes Starbind-Setup.exe Starbind-Setup.exe.sha256.txt
+        env:
+          GH_TOKEN: ${{ github.token }}

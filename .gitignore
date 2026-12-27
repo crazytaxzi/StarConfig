@@ -5,3 +5,5 @@ obj/
 *.suo
 *.bak
 artifacts/
+dist/
+src/Starbind.Setup/Payload.zip

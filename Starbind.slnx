@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/Starbind.Core/Starbind.Core.csproj" />
+  <Project Path="src/Starbind/Starbind.csproj" />
+  <Project Path="src/Starbind.Tests/Starbind.Tests.csproj" />
+</Solution>
