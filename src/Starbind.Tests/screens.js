@@ -47,6 +47,16 @@ for(const[g,ex]of rigs)for(const l of['easy','fight','haul','keep']){const w=[g,
   for(const p in JSON.parse(was))for(const[a,s]of Object.entries(JSON.parse(was)[p])){const now=S.B[p][a];if(!now&&!MOVES[p]?.[a]&&!S.elsewhere(p,a))bad(w,'reading back lost '+p+' '+a+' '+s)}
  }catch(e){bad(w,e.stack.split('\\n').slice(0,3).join(' '))}}
 console.log(ran+' setups tried');
+// ---- every entry in the list, one at a time: give it a button of its own, save, and read it back
+let single=0;const names={};
+{const g='evoo';S.take({actions:game,now:{binds:[],sticks:[]},devices:only([],g),settings:{learned:structuredClone(learned)}});
+ for(const p in ACTIONS){for(const a in S.acts(p)){const x=ACTIONS[p][a];if(x[6]?.ways)continue;(names[p+'|'+x[0]]??=[]).push(a);if(!x[6]||x[4]==='a'||ALIAS[p][a])continue;
+  const w='one button for '+p+' '+x[0];S.eng.setNow({binds:[],sticks:[]});S.load(g,'easy',[]);const part=S.rig.parts.find(q=>q.id==='vkbo'),slot=Object.keys(part.ctl).find(c=>part.ctl[c][1]!=='a'&&S.eng.word('vkbo',c)),tok=S.eng.word('vkbo',slot).tok,o=Object.keys(S.B[p]).find(b=>S.B[p][b]===slot);if(o)delete S.B[p][o];S.B[p][a]=slot;single++;
+  const r=S.plan(),refs1=LINK[p][a].split('+').map(r=>r.replace('*','short')).filter(r=>S.eng.has(r)&&!/gp_/.test(r));
+  for(const ref of refs1)if(![...r.all.values()].some(o=>o.ref===ref&&o.type==='js'&&o.tok===tok))bad(w,ref+' was not saved')
+  S.eng.setNow({binds:r.binds.map(b=>({...b,mode:b.mode||null})),sticks:r.sticks});S.load(g,'keep',[]);if(splitSlot(S.B[p][a]||'')[0]!==slot)bad('reading back '+w,'came back on '+S.B[p][a])}}
+ for(const k in names)if(names[k].length>1&&names[k].some(a=>!ALIAS[k.split('|')[0]][a]))bad(k,'two entries with one name: '+names[k].join(' '))}
+console.log(single+' entries tried on their own');
 `.replace(/HOLD\.has/g,'S.HOLDS.has').replace(/kindOf2\(S,/g,'KIND(S,').replace("let ran=0;","let ran=0;const KIND=(S,s)=>{const id=S.rig.parts.find(p=>splitSlot(s)[0] in p.ctl)?.id;return id==='pad'||id==='ps'?'gp':['kb','mouse','tart','deck','mmo'].includes(id)?'kb':'js'};"),c);
 const n={};for(const f of c.fail){const k=f.replace(/^[^:]*: /,'');(n[k]??=[]).push(f.split(': ')[0])}
 for(const[k,w]of Object.entries(n).slice(0,60))console.log('FAIL  '+k+'   ['+w.length+'] '+w.slice(0,3).join(', '));

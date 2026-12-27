@@ -195,7 +195,7 @@ function list(host,only,click){
   const L0=A(),slotOf=a=>B[place][ALIAS[place][a]||a],set=a=>L0[a][6]?.ways?L0[a][6].ways.filter(w=>L0[w]&&slotOf(w)):slotOf(a)?[a]:[];
   const shown=a=>{const S=set(a);if(S.length>1)return S.length+' buttons';if(S.length)return cname(slotOf(S[0]));for(const w of L0[a][6]?.ways||[a]){const e=elsewhere(place,w);if(e)return e}return''};
   const fits1=a=>only==null||(L0[a][6]?.ways?L0[a][6].ways.some(w=>L0[w]&&(L0[w][4]==='a')===only):(L0[a][4]==='a')===only);
-  const row=(a,desc,none,cls)=>{const x=L0[a],t=shown(a),S=set(a),r=el('button','row',`<span><b>${x[0]}</b>${desc?`<small>${x[1]}</small>`:''}</span><em class="${t?'':cls}">${t||none}</em>`);r.onclick=()=>click(a);
+  const row=(a,desc,none,cls)=>{const x=L0[a],t=shown(a),S=set(a),r=el('button','row',`<span><b>${x[0]}</b>${desc?`<small>${x[1]}${x[6]?.ways?' Choose: '+x[6].ways.filter(w=>L0[w]).map(w=>L0[w][6].way.toLowerCase()).join(', ')+'.':''}</small>`:''}</span><em class="${t?'':cls}">${t||none}</em>`);r.onclick=()=>click(a);
     const c=base(slotOf(S[0]));r.onmouseenter=()=>hover(c);r.onmouseleave=()=>hover(null);return r};
   const fill=()=>{const s=q.value.trim().toLowerCase();box.innerHTML='';
     const ok=a=>L0[a]&&fits1(a)&&(!s||s.split(/\s+/).every(w=>(L0[a].slice(0,3).join(' ')+' '+(L0[a][6]?.ways||[]).map(w=>L0[w]?.[6].way).join(' ')).toLowerCase().includes(w)));

@@ -60,6 +60,8 @@ class Engine{
     const out=new Map,opts=new Map,missing=[];
     const set=(ref,type,tok,mode,s)=>{if(!this.has(ref))return;const k=full(ref).join('/')+'|'+type;if(!out.has(k))out.set(k,{ref,type,tok,mode:mode||null,place:s.place,job:s.job})};
     const late=[];
+    // An action with a button of its own keeps it, even where a bigger job, like Fire, would bring it along.
+    const own=new Set(slots.filter(s=>s.link&&!s.moves&&!s.axis&&!s.link.includes('+')).map(s=>s.link+'|'+this.word(s.part,splitSlot(s.slot)[0])?.type));
     for(const s of slots){
       const[c,suf]=splitSlot(s.slot);
       if(s.moves)this.move(s,c,suf,set,opts,missing,late);
@@ -69,7 +71,7 @@ class Engine{
       else{const w=this.word(s.part,c);if(!w){missing.push([s.part,c]);continue}
         const hold=suf==='hold',mod=suf&&!hold?this.pre(s,suf):'';
         for(let ref of s.link.split('+')){
-          if(ref.startsWith('~'))continue;
+          if(ref.startsWith('~')||s.link.includes('+')&&own.has(ref+'|'+w.type))continue;
           const name=ref.split('/')[1];
           // the game keeps separate jump and crouch entries for gamepads
           if(/^gp_/.test(name)?w.type!=='gp':w.type==='gp'&&s.link.includes('/gp_'+name))continue;
